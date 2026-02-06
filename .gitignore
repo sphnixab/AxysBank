@@ -73,3 +73,43 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+
+# =========================
+# ENV (Supabase / secrets)
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# React Native caches
+# =========================
+metro-cache/
+.tmp/
+tmp/
+temp/
+*.log
+
+# =========================
+# Android build / new arch
+# =========================
+android/app/build/
+android/build/
+android/.gradle/
+android/app/.cxx/
+android/.cxx/
+android/.externalNativeBuild/
+android/app/build/generated/
+
+# =========================
+# iOS
+# =========================
+ios/build/
+ios/DerivedData/
+
+# =========================
+# Database / local storage dumps
+# =========================
+*.sqlite
+*.db
