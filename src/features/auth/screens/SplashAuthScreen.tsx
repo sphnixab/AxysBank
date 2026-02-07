@@ -25,7 +25,7 @@ export default function SplashAuthScreen() {
         const ok = await tryBiometricUnlock();
 
         if (ok) {
-          navigation.replace("Dashboard");
+          navigation.replace("SetupBiometrics");
           return;
         }
       }
@@ -39,11 +39,11 @@ export default function SplashAuthScreen() {
       }
 
       // 3️⃣ Otherwise Login
-      navigation.replace("PinUnlock");
+      navigation.replace("Login");
 
     } catch (e) {
       console.log("Splash boot error:", e);
-      navigation.replace("PinUnlock");
+      navigation.replace("Welcome"); // fallback to somewhere
     }
   };
 

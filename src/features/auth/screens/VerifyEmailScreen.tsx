@@ -114,18 +114,18 @@ export default function VerifyEmailScreen() {
 
     setStatus("verifying");
 
-    // const { data, error } = await supabase.auth.verifyOtp({
-    //   email,
-    //   token: entered,
-    //   type: "email",
-    // });
+    const { data, error } = await supabase.auth.verifyOtp({
+      email,
+      token: entered,
+      type: "email",
+    });
 
-    // if (error || !data.session) {
-    //   setStatus("error");
-    //   return;
-    // }
+    if (error || !data.session) {
+      setStatus("error");
+      return;
+    }
 
-    // await setSessionAndPersist(data.session);
+    await setSessionAndPersist(data.session);
 
     setStatus("success");
 
@@ -229,7 +229,7 @@ export default function VerifyEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#0B0B0B", paddingTop: 44, paddingBottom: 22 },
+  safe: { flex: 1, backgroundColor: "#0B0B0B", paddingTop: 22, paddingBottom: 22 },
   topRow: { paddingHorizontal: 18 },
   backIcon: { width: 24, height: 24 },
 

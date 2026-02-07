@@ -970,7 +970,7 @@ function PinInput({
 // -----------------------------------------------------------------------------
 function makeStyles(colors: ReturnType<typeof useAppColors>) {
   return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: colors.bg, paddingTop: 42, paddingBottom: 22 },
+    safe: { flex: 1, backgroundColor: colors.bg, paddingTop: 22, paddingBottom: 22 },
     container: { flex: 1 },
 
     header: {

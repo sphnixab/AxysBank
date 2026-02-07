@@ -149,17 +149,17 @@ export default function SignUpEmailScreen() {
             onPress={async () => {
               if (!isNextEnabled) return;
 
-              // const cleanEmail = email.trim().toLowerCase();
+              const cleanEmail = email.trim().toLowerCase();
 
-              // const { error } = await supabase.auth.signInWithOtp({
-              //   email: cleanEmail,
-              //   options: { shouldCreateUser: true }, // creates user if not exists
-              // });
+              const { error } = await supabase.auth.signInWithOtp({
+                email: cleanEmail,
+                options: { shouldCreateUser: true }, // creates user if not exists
+              });
 
-              // if (error) {
-              //   console.log("OTP Error:", error.message);
-              //   return;
-              // }
+              if (error) {
+                console.log("OTP Error:", error.message);
+                return;
+              }
 
               navigation.navigate("VerifyEmail", { email: email });
             }}
@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
 
   backIcon: {width: 24, height: 24,},
 
-  header: { paddingHorizontal: 18, paddingTop: 40},
+  header: { paddingHorizontal: 18, paddingTop: 22},
   backBtn: { width: 40, height: 40, justifyContent: "center" },
   backArrow: { color: "#fff", fontSize: 22, fontWeight: "600" },
 

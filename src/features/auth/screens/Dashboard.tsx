@@ -1,338 +1,358 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import {
-  FlatList,
-  Image,
-  ImageBackground,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  SafeAreaView,
-  StyleSheet,
-  Text,
-  TextInput,
   View,
+  Text,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  SafeAreaView,
+  Image,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
-import { useI18n } from "../../../app/providers/I18nProvider";
-import { useTheme } from "../../shared/theme/ThemeProvider";
 
-const AxysLogo = require("../../../../assets/images/logo.png");
-const LanguageIcon = require("../../../../assets/images/language.png");
-const bgImage = require("../../../../assets/images/bg_image.png");
+type Txn = {
+  id: string;
+  title: string;
+  subtitle: string;
+  amount: string;
+  time: string;
+  positive?: boolean;
+};
 
-type Language = { code: "en" | "ja"; label: string; nativeLabel: string };
-
-const LANGUAGES: Language[] = [
-  { code: "en", label: "English", nativeLabel: "English" },
-  { code: "ja", label: "Japanese", nativeLabel: "日本語" },
-];
-
-export default function Dashboard() {
-  const navigation =
-    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-
-  const { t, language, setLanguage } = useI18n();
-  const { colors } = useTheme();
-
-  const [langModalVisible, setLangModalVisible] = useState(false);
-  const [query, setQuery] = useState("");
-
-  const selectedLang = useMemo<Language>(() => {
-    return LANGUAGES.find((l) => l.code === language) ?? LANGUAGES[0];
-  }, [language]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return LANGUAGES;
-    return LANGUAGES.filter(
-      (l) =>
-        l.label.toLowerCase().includes(q) ||
-        l.nativeLabel.toLowerCase().includes(q) ||
-        l.code.toLowerCase().includes(q)
-    );
-  }, [query]);
+export default function DashboardScreen() {
+  const transactions: Txn[] = useMemo(
+    () => [
+      {
+        id: "1",
+        title: "Apple",
+        subtitle: "Card Purchase",
+        amount: "- $129.99",
+        time: "Today • 11:20",
+      },
+      {
+        id: "2",
+        title: "Salary",
+        subtitle: "Incoming Transfer",
+        amount: "+ $8,500.00",
+        time: "Yesterday • 09:02",
+        positive: true,
+      },
+      {
+        id: "3",
+        title: "Netflix",
+        subtitle: "Subscription",
+        amount: "- $15.99",
+        time: "Jan 31 • 21:15",
+      },
+      {
+        id: "4",
+        title: "ATM Cash",
+        subtitle: "Withdrawal",
+        amount: "- $200.00",
+        time: "Jan 30 • 17:45",
+      },
+    ],
+    []
+  );
 
   return (
-    <ImageBackground source={bgImage} style={styles.bg} resizeMode="cover">
-      <SafeAreaView style={styles.safe}>
-        {/* Top bar */}
-        <View style={styles.topRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Axys logo"
-            onPress={() => {}}
-            hitSlop={10}
-          >
-            <Image
-              source={AxysLogo}
-              style={{ width: 70, height: 32 }}
-              resizeMode="contain"
-            />
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("welcome.language")}
-            onPress={() => setLangModalVisible(true)}
-            hitSlop={12}
-            style={styles.langButton}
-          >
-            <Image
-              source={LanguageIcon}
-              style={{ width: 22, height: 22 }}
-              resizeMode="contain"
-            />
-          </Pressable>
-        </View>
-
-        {/* Bottom content */}
-        <View style={styles.bottomContent}>
-        <Text style={[styles.title, { color: colors.primaryTxt }]}>
-            {t("welcome.titleLine1")}
-            {"\n"}
-            {t("welcome.titleLine2")}
-          </Text>
-
-          <View style={styles.buttons}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("welcome.getStarted")}
-              onPress={() => navigation.navigate("SignUp")}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.primaryBtnText}>{t("welcome.getStarted")}</Text>
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.root}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+        >
+          {/* Header */}
+          <View style={styles.header}>
+            <Pressable style={styles.iconBtn} onPress={() => {}}>
             </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("welcome.login")}
-              onPress={() => {
-                // TODO: navigate to login screen when you have it
-              }}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.secondaryBtnText}>{t("welcome.login")}</Text>
+            <View style={{ alignItems: "center" }}>
+              <Text style={styles.headerTitle}>Physical Card</Text>
+              <Text style={styles.headerSub}>••••4889</Text>
+            </View>
+
+            <View style={{ width: 44 }} />
+          </View>
+
+          {/* Card Preview */}
+          <View style={styles.cardWrap}>
+            <View style={styles.card}>
+              <View style={styles.chip} />
+              <View>
+                <Image
+                        source={require("../../../../assets/images/logo.png")}
+                        style={styles.cardLogo}
+                        resizeMode="contain"
+                      />
+              
+              </View>
+
+              <Pressable style={styles.pillBtn} onPress={() => {}}>
+                <Text style={styles.pillBtnText}>See card details</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Balance Card */}
+          <View style={styles.balanceCard}>
+            <View style={styles.balanceTopRow}>
+              <Text style={styles.balanceTitle}>Black Pearl</Text>
+
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>Active</Text>
+              </View>
+            </View>
+
+            <Text style={styles.balanceLabel}>Balance</Text>
+            <Text style={styles.balanceValue}>$200,000 USD</Text>
+          </View>
+
+          {/* Deposit button */}
+          <Pressable style={styles.primaryBtn} onPress={() => {}}>
+            <Text style={styles.primaryBtnText}>Deposit</Text>
+            <Text style={styles.primaryBtnIcon}>↑</Text>
+          </Pressable>
+
+          {/* Transactions header */}
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Transactions</Text>
+            <Pressable style={styles.iconBtn} onPress={() => {}}>
+              <Text style={styles.iconBtnText}>⌕</Text>
             </Pressable>
           </View>
-        </View>
 
-        {/* Language Modal */}
-        <Modal
-          visible={langModalVisible}
-          animationType="slide"
-          transparent
-          onRequestClose={() => setLangModalVisible(false)}
-        >
-          <View style={styles.modalOverlay}>
-            <KeyboardAvoidingView
-              behavior={Platform.OS === "ios" ? "padding" : undefined}
-              style={styles.modalSheetWrap}
-            >
-              <View style={styles.modalSheet}>
-                <View style={styles.sheetHandle} />
-                <Text style={styles.sheetTitle}>{t("welcome.languages")}</Text>
+          {/* Filters row */}
+          <View style={styles.filtersRow}>
+            <Pressable style={styles.filterChip} onPress={() => {}}>
+              <Text style={styles.filterChipText}>Filter</Text>
+              <Text style={styles.filterChipArrow}>⌄</Text>
+            </Pressable>
 
-                <View style={styles.searchWrap}>
-                  <TextInput
-                    value={query}
-                    onChangeText={setQuery}
-                    placeholder={t("common.search")}
-                    placeholderTextColor="rgba(255,255,255,0.5)"
-                    style={styles.searchInput}
-                  />
+            <Pressable style={styles.filterChip} onPress={() => {}}>
+              <Text style={styles.filterChipText}>Select date</Text>
+              <Text style={styles.filterChipArrow}>⌄</Text>
+            </Pressable>
+          </View>
+
+          {/* Transactions list */}
+          <View style={styles.txnList}>
+            {transactions.map((t) => (
+              <View key={t.id} style={styles.txnItem}>
+                <View style={styles.txnLeft}>
+                  <View style={styles.txnIcon} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.txnTitle}>{t.title}</Text>
+                    <Text style={styles.txnSub}>{t.subtitle}</Text>
+                  </View>
                 </View>
 
-                <FlatList
-                  data={filtered}
-                  keyExtractor={(item) => item.code}
-                  ItemSeparatorComponent={() => <View style={styles.sep} />}
-                  renderItem={({ item }) => {
-                    const selected = item.code === selectedLang.code;
-                    return (
-                      <Pressable
-                        onPress={() => {
-                          setLanguage(item.code);
-                          setLangModalVisible(false);
-                        }}
-                        style={styles.langRow}
-                      >
-                        <Text
-                          style={[
-                            styles.langText,
-                            selected && styles.langTextSelected,
-                          ]}
-                        >
-                          {item.nativeLabel}
-                        </Text>
-                        {selected ? (
-                          <Text style={styles.check}>✓</Text>
-                        ) : (
-                          <View style={styles.checkSpace} />
-                        )}
-                      </Pressable>
-                    );
-                  }}
-                  contentContainerStyle={styles.langList}
-                />
-
-                <Pressable
-                  onPress={() => setLangModalVisible(false)}
-                  style={({ pressed }) => [
-                    styles.sheetCloseBtn,
-                    pressed && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.sheetCloseText}>{t("common.done")}</Text>
-                </Pressable>
+                <View style={{ alignItems: "flex-end" }}>
+                  <Text
+                    style={[
+                      styles.txnAmount,
+                      t.positive ? styles.txnAmountPos : styles.txnAmountNeg,
+                    ]}
+                  >
+                    {t.amount}
+                  </Text>
+                  <Text style={styles.txnTime}>{t.time}</Text>
+                </View>
               </View>
-            </KeyboardAvoidingView>
+            ))}
           </View>
-        </Modal>
-      </SafeAreaView>
-    </ImageBackground>
+
+          <View style={{ height: 18 }} />
+        </ScrollView>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  bg: { flex: 1 },
-  safe: { flex: 1, paddingTop: 44, paddingBottom: 22 },
-  topRow: {
+  safe: { flex: 1, backgroundColor: "#000" },
+  root: { flex: 1, backgroundColor: "#000" },
+
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 30,
+  },
+
+  header: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 18,
-    paddingTop: 6,
+    marginTop: 6,
   },
-  langButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  bottomContent: {
-    flex: 1,
-    justifyContent: "flex-end",
-    paddingHorizontal: 18,
-    paddingBottom: 34,
-    gap: 18,
-  },
-  title: {
-    fontSize: 34,
-    lineHeight: 40,
-    fontWeight: "500",
-  },
-  buttons: { gap: 12 },
+  headerTitle: { color: "#fff", fontSize: 18, fontWeight: "600" },
+  headerSub: { color: "rgba(255,255,255,0.55)", marginTop: 4 },
 
-  primaryBtn: {
-    backgroundColor: "rgba(255,255,255,0.95)",
-    borderRadius: 10,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryBtnText: {
-    color: "#0B0B0B",
-    fontSize: 16,
-    fontWeight: "400",
-    lineHeight: 20,
-  },
-
-  secondaryBtn: {
-    backgroundColor: "rgba(30,30,30,0.75)",
-    borderRadius: 10,
-    height: 48,
+  iconBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
+  },
+  iconBtnText: { color: "#fff", fontSize: 18, fontWeight: "700" },
+
+  cardWrap: { marginTop: 16, alignItems: "center" },
+  card: {
+    width: "100%",
+    height: 180,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    overflow: "hidden",
+    padding: 16,
+    justifyContent: "space-between",
+  },
+  chip: {
+    width: 52,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.18)",
+  },
+  cardLogo: {
+    alignSelf: "center",
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cardLogoText: { color: "#fff", fontSize: 28, fontWeight: "800" },
+
+  pillBtn: {
+    alignSelf: "center",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.10)",
+  },
+  pillBtnText: { color: "rgba(255,255,255,0.85)", fontWeight: "600" },
+
+  cardPeek: {
+    position: "absolute",
+    top: 28,
+    width: 54,
+    height: 124,
+    borderRadius: 16,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
   },
-  secondaryBtnText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "400",
-    lineHeight: 20,
-  },
 
-  pressed: { opacity: 0.9 },
-
-  // Modal
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.35)",
-    justifyContent: "flex-end",
-  },
-  modalSheetWrap: { width: "100%" },
-  modalSheet: {
-    backgroundColor: "rgba(18,18,18,0.98)",
-    borderTopLeftRadius: 18,
-    borderTopRightRadius: 18,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 16,
-    minHeight: 420,
-  },
-  sheetHandle: {
-    alignSelf: "center",
-    width: 46,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: "rgba(255,255,255,0.18)",
-    marginBottom: 10,
-  },
-  sheetTitle: {
-    color: "#FFFFFF",
-    fontSize: 20,
-    fontWeight: "600",
-    marginBottom: 12,
-  },
-  searchWrap: {
+  balanceCard: {
+    marginTop: 16,
+    borderRadius: 22,
     backgroundColor: "rgba(255,255,255,0.06)",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    height: 44,
-    justifyContent: "center",
-    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    padding: 16,
   },
-  searchInput: {
-    color: "#FFFFFF",
-    fontSize: 15,
-  },
-  langList: { paddingBottom: 12 },
-  langRow: {
+  balanceTopRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 14,
   },
-  langText: {
-    color: "rgba(255,255,255,0.85)",
-    fontSize: 16,
+  balanceTitle: { color: "#fff", fontSize: 26, fontWeight: "700" },
+  badge: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "rgba(255, 211, 105, 0.12)",
+    borderWidth: 1,
+    borderColor: "rgba(255, 211, 105, 0.22)",
   },
-  langTextSelected: {
-    color: "#FFFFFF",
-    fontWeight: "600",
-  },
-  check: { color: "#FFFFFF", fontSize: 18, fontWeight: "700" },
-  checkSpace: { width: 18, height: 18 },
-  sep: { height: 1, backgroundColor: "rgba(255,255,255,0.06)" },
+  badgeText: { color: "rgba(255, 211, 105, 0.95)", fontWeight: "700" },
 
-  sheetCloseBtn: {
-    height: 46,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.10)",
+  balanceLabel: { color: "rgba(255,255,255,0.55)", marginTop: 12 },
+  balanceValue: { color: "#fff", fontSize: 34, fontWeight: "800", marginTop: 6 },
+
+  primaryBtn: {
+    marginTop: 14,
+    height: 54,
+    borderRadius: 14,
+    backgroundColor: "#fff",
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 6,
+    flexDirection: "row",
+    gap: 10,
   },
-  sheetCloseText: { color: "#FFFFFF", fontSize: 16, fontWeight: "600" },
+  primaryBtnText: { color: "#000", fontWeight: "800", fontSize: 16 },
+  primaryBtnIcon: { color: "#000", fontWeight: "900", fontSize: 18 },
+
+  sectionHeaderRow: {
+    marginTop: 22,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  sectionTitle: {
+    color: "rgba(255,255,255,0.92)",
+    fontSize: 28,
+    fontWeight: "700",
+  },
+
+  filtersRow: {
+    marginTop: 10,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  filterChip: {
+    flex: 1,
+    height: 44,
+    borderRadius: 999,
+    backgroundColor: "rgba(255,255,255,0.06)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    paddingHorizontal: 14,
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexDirection: "row",
+  },
+  filterChipText: { color: "rgba(255,255,255,0.75)", fontWeight: "600" },
+  filterChipArrow: { color: "rgba(255,255,255,0.55)", fontSize: 14 },
+
+  txnList: {
+    marginTop: 14,
+    borderRadius: 22,
+    backgroundColor: "rgba(255,255,255,0.04)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.06)",
+    overflow: "hidden",
+  },
+  txnItem: {
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.06)",
+  },
+  txnLeft: { flexDirection: "row", alignItems: "center", gap: 12, flex: 1 },
+  txnIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: "rgba(255,255,255,0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+  },
+  txnTitle: { color: "#fff", fontWeight: "700", fontSize: 15 },
+  txnSub: { color: "rgba(255,255,255,0.55)", marginTop: 3, fontSize: 12 },
+  txnAmount: { fontWeight: "800", fontSize: 14 },
+  txnAmountNeg: { color: "rgba(255,255,255,0.92)" },
+  txnAmountPos: { color: "rgba(120, 255, 170, 0.95)" },
+  txnTime: { color: "rgba(255,255,255,0.45)", marginTop: 4, fontSize: 12 },
 });

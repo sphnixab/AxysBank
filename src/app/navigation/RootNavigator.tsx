@@ -2,6 +2,7 @@ import React from "react";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 
 import SplashScreen from "../../features/auth/screens/SplashAuthScreen";
+import LoginScreen from "../../features/auth/screens/LoginScreen";
 import WelcomeScreen from "../../features/auth/screens/WelcomeScreen";
 import SignUpEmailScreen from "../../features/auth/screens/SignUpEmailScreen";
 import VerifyEmailScreen from "../../features/auth/screens/VerifyEmailScreen";
@@ -13,8 +14,6 @@ import SetupBiometricsScreen from "../../features/auth/screens/SetupBiometricsSc
 import DashboardScreen from "../../features/auth/screens/Dashboard";
 
 // TODO: if you have a Login screen (email+password)
-// import LoginScreen from "../../features/auth/screens/LoginScreen";
-
 export type RootStackParamList = {
   Splash: undefined;
 
@@ -44,7 +43,7 @@ export default function RootNavigator() {
       <Stack.Screen name="Splash" component={SplashScreen} />
 
       <Stack.Screen name="Welcome" component={WelcomeScreen} />
-      {/* <Stack.Screen name="Login" component={LoginScreen} /> */}
+      <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="SignUp" component={SignUpEmailScreen} />
       <Stack.Screen name="VerifyEmail" component={VerifyEmailScreen} />
       <Stack.Screen name="SignUpSteps" component={SignUpStepsScreen} />

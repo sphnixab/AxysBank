@@ -113,7 +113,7 @@ export default function WelcomeScreen() {
               accessibilityRole="button"
               accessibilityLabel={t("welcome.login")}
               onPress={() => {
-                // TODO: navigate to login screen when you have it
+                navigation.navigate("Login")
               }}
               style={({ pressed }) => [
                 styles.secondaryBtn,
@@ -204,7 +204,7 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   bg: { flex: 1 },
-  safe: { flex: 1, paddingTop: 44, paddingBottom: 22 },
+  safe: { flex: 1, paddingTop: 22, paddingBottom: 22 },
   topRow: {
     flexDirection: "row",
     justifyContent: "space-between",

@@ -21,6 +21,12 @@ const sha256 = async (text: string) => {
   return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, text);
 };
 
+export async function hasPin() {
+  const creds = await Keychain.getGenericPassword({ service: PIN_KEY });
+  return !!creds;
+}
+
+
 export async function setPin(pin: string) {
   const salt = await saltFromRandom();
   const hash = await sha256(`${pin}:${salt}`);

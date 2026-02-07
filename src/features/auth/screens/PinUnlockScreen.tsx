@@ -13,18 +13,18 @@ export default function PinUnlockScreen() {
 
   const onUnlock = async () => {
     setError("");
-    // const exists = await hasPin();
-    // if (!exists) {
-    //   // if no PIN set yet, unlock (or you can force set PIN)
-    //   setLocked(false);
-    //   return;
-    // }
+    const exists = await hasPin();
+    if (!exists) {
+      // if no PIN set yet, unlock (or you can force set PIN)
+      setLocked(false);
+      return;
+    }
 
-    // const ok = await verifyPin(pin);
-    // if (!ok) {
-    //   setError("Invalid PIN");
-    //   return;
-    // }
+    const ok = await verifyPin(pin);
+    if (!ok) {
+      setError("Invalid PIN");
+      return;
+    }
     navigation.replace("SetupBiometrics");
     setLocked(false);
   };
@@ -58,7 +58,7 @@ export default function PinUnlockScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: "#0B0B0B" },
-  wrap: { flex: 1, justifyContent: "center", paddingHorizontal: 24 },
+  wrap: { flex: 1, justifyContent: "center", paddingHorizontal: 22 },
   title: { color: "#fff", fontSize: 22, fontWeight: "700", marginBottom: 12 },
   input: {
     height: 52,
