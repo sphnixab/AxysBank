@@ -13,7 +13,7 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
-import { enableBiometricsAndStoreToken, getBiometricKind } from "../../../lib/biometrics";
+import { enableBiometricsAndStoreToken, setBiometricsEnabledFlag, getBiometricKind } from "../../../lib/biometrics";
 import { supabase } from "../../../lib/supabase";
 
 const FaceIcon = require("../../../../assets/images/face.png"); // use your icons
@@ -38,7 +38,7 @@ export default function SetupBiometricsScreen() {
 
   const goNext = () => {
     // next after biometrics setup in your flow
-    navigation.replace("SignUpSteps");
+    navigation.replace("Dashboard");
   };
 
   const onSetupPress = async () => {
@@ -85,6 +85,8 @@ export default function SetupBiometricsScreen() {
       }
 
       await enableBiometricsAndStoreToken(refreshToken);
+      await setBiometricsEnabledFlag(true);
+
 
       setLoading(false);
       setModalVisible(false);

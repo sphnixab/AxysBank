@@ -153,7 +153,7 @@ export default function SignUpEmailScreen() {
 
               const { error } = await supabase.auth.signInWithOtp({
                 email: cleanEmail,
-                options: { shouldCreateUser: true }, // creates user if not exists
+                options: {shouldCreateUser: true }, // creates user if not exists
               });
 
               if (error) {
@@ -318,9 +318,9 @@ const styles = StyleSheet.create({
   termsText: { flex: 1, color: "rgba(255,255,255,0.6)", fontSize: 13.5, lineHeight: 19 },
   link: { color: "rgba(255,255,255,0.9)", textDecorationLine: "underline" },
 
-  nextBtn: { height: 52, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.25)", alignItems: "center", justifyContent: "center" },
+  nextBtn: { height: 52, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center" },
   nextBtnDisabled: { opacity: 0.5 },
-  nextBtnText: { color: "rgba(255,255,255,0.6)", fontSize: 16, fontWeight: "700" },
+  nextBtnText: { color: "#0B0B0B", fontSize: 16, fontWeight: "700" },
 
   modalOverlay: {
     flex: 1,

@@ -5,6 +5,8 @@ import * as Keychain from "react-native-keychain";
 const rnBiometrics = new ReactNativeBiometrics();
 
 const BIOMETRIC_TOKEN_KEY = "axys_biometric_token_v1";
+const BIOMETRIC_FLAG_KEY = "axys_biometrics_enabled_flag_v1"; // ✅ NEW
+
 
 export type BiometricKind = "face" | "fingerprint" | "none";
 
@@ -60,4 +62,39 @@ export async function getTokenWithBiometrics(): Promise<string | null> {
 
 export async function disableBiometrics() {
   await Keychain.resetGenericPassword({ service: BIOMETRIC_TOKEN_KEY });
+}
+
+export async function setBiometricsEnabledFlag(enabled: boolean) {
+  if (!enabled) {
+    await Keychain.resetGenericPassword({ service: BIOMETRIC_FLAG_KEY });
+    return;
+  }
+
+  // store a tiny flag as generic password
+  await Keychain.setGenericPassword("enabled", "1", {
+    service: BIOMETRIC_FLAG_KEY,
+    accessible: Keychain.ACCESSIBLE.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
+  });
+}
+
+export async function getBiometricsEnabledFlag(): Promise<boolean> {
+  const creds = await Keychain.getGenericPassword({ service: BIOMETRIC_FLAG_KEY });
+  return !!creds && creds.password === "1";
+}
+
+/**
+ * Prompts biometrics and returns true if we can successfully unlock the biometric-protected token.
+ * NOTE: This does NOT log the user in by itself. It just verifies biometric unlock works.
+ */
+export async function tryBiometricUnlock(): Promise<boolean> {
+  try {
+    // Optional: ensure sensor exists
+    const { available } = await rnBiometrics.isSensorAvailable();
+    if (!available) return false;
+
+    const token = await getTokenWithBiometrics();
+    return !!token;
+  } catch {
+    return false;
+  }
 }

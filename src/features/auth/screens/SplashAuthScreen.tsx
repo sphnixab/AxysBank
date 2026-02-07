@@ -1,49 +1,54 @@
 import React, { useEffect } from "react";
 import { View, Image, StyleSheet, ActivityIndicator } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-
-// 👉 Your helpers
+import { useAuth } from "../../../app/providers/AuthProvider";
 import { getBiometricsEnabledFlag, tryBiometricUnlock } from "../../../lib/biometrics";
-import { hasPinHash } from "../../../lib/pin";
+import { hasPin } from "../../../lib/pin";
 
 export default function SplashAuthScreen() {
   const navigation = useNavigation<any>();
+  const { session, isLoading } = useAuth();
 
   useEffect(() => {
+    if (isLoading) return;
     boot();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, session]);
 
   const boot = async () => {
     try {
-      // Small delay for nice UX (optional)
-      await new Promise(res => setTimeout(res, 800));
+      // small UX delay (optional)
+      await new Promise((res) => setTimeout(res, 400));
 
-      // 1️⃣ Biometrics First (Best UX)
+      // ✅ logged out
+      if (!session) {
+        navigation.replace("Welcome");
+        return;
+      }
+
+      // ✅ logged in => unlock flow
       const biometricsEnabled = await getBiometricsEnabledFlag();
 
       if (biometricsEnabled) {
         const ok = await tryBiometricUnlock();
-
         if (ok) {
-          navigation.replace("SetupBiometrics");
+          navigation.replace("Dashboard");
           return;
         }
       }
 
-      // 2️⃣ Check PIN
-      const hasPin = await hasPinHash();
-
-      if (hasPin) {
+      // fallback to PIN
+      const pinExists = await hasPin();
+      if (pinExists) {
         navigation.replace("PinUnlock");
         return;
       }
 
-      // 3️⃣ Otherwise Login
-      navigation.replace("Login");
-
+      // if session exists but no pin set yet
+      navigation.replace("PinUnlock"); // or "SetPin" if you have separate screen
     } catch (e) {
       console.log("Splash boot error:", e);
-      navigation.replace("Welcome"); // fallback to somewhere
+      navigation.replace("Welcome");
     }
   };
 
@@ -54,22 +59,12 @@ export default function SplashAuthScreen() {
         style={styles.logo}
         resizeMode="contain"
       />
-
-      {/* Optional loader */}
-      <ActivityIndicator color="#888" style={{ marginTop: 30 }} />
+      <ActivityIndicator color="#888" style={{ marginTop: 24 }} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#000",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logo: {
-    width: 160,
-    height: 160,
-  },
+  container: { flex: 1, backgroundColor: "#000", alignItems: "center", justifyContent: "center" },
+  logo: { width: 160, height: 160 },
 });

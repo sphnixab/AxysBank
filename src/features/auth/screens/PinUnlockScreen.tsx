@@ -1,32 +1,52 @@
 import React, { useState } from "react";
 import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { verifyPin, hasPin } from "../../../lib/pin";
-import { useNavigation } from "@react-navigation/native";
+import { getBiometricsEnabledFlag } from "../../../lib/biometrics";
 
 export default function PinUnlockScreen() {
+  const navigation = useNavigation<any>();
   const { setLocked, logout } = useAuth();
+
   const [pin, setPinState] = useState("");
   const [error, setError] = useState("");
 
-  const navigation = useNavigation<any>();
-
   const onUnlock = async () => {
-    setError("");
-    const exists = await hasPin();
-    if (!exists) {
-      // if no PIN set yet, unlock (or you can force set PIN)
-      setLocked(false);
-      return;
-    }
+    try {
+      setError("");
 
-    const ok = await verifyPin(pin);
-    if (!ok) {
-      setError("Invalid PIN");
-      return;
+      const exists = await hasPin();
+      console.log("PIN exists?", exists);
+      if (!exists) {
+        // If PIN is not set, you can redirect to SetPin screen if you have it.
+        // For now we just unlock.
+        setLocked(false);
+        return;
+      }
+
+      const ok = await verifyPin(pin);
+
+      if (!ok) {
+        setError("Invalid PIN");
+        return;
+      }
+
+      // ✅ success
+      setLocked(false);
+
+      // If biometrics enabled -> go dashboard
+      const biometricsEnabled = await getBiometricsEnabledFlag();
+
+      if (biometricsEnabled) {
+        navigation.replace("Dashboard");
+      } else {
+        navigation.replace("SetupBiometrics"); // optional screen; user can skip to dashboard
+      }
+    } catch (e) {
+      console.log("PIN unlock error:", e);
+      setError("Something went wrong. Try again.");
     }
-    navigation.replace("SetupBiometrics");
-    setLocked(false);
   };
 
   return (
@@ -40,6 +60,8 @@ export default function PinUnlockScreen() {
           keyboardType="number-pad"
           secureTextEntry
           style={styles.input}
+          placeholder="••••"
+          placeholderTextColor="rgba(255,255,255,0.35)"
         />
 
         {!!error && <Text style={styles.err}>{error}</Text>}
@@ -48,8 +70,15 @@ export default function PinUnlockScreen() {
           <Text style={styles.btnText}>Continue</Text>
         </Pressable>
 
-        <Pressable onPress={logout} style={styles.logout}>
-          <Text style={styles.logoutText}>Forgot Pin</Text>
+        <Pressable
+          onPress={async () => {
+            // for banking app, "forgot PIN" usually forces logout
+            await logout();
+            navigation.replace("Login");
+          }}
+          style={styles.logout}
+        >
+          <Text style={styles.logoutText}>Forgot PIN?</Text>
         </Pressable>
       </View>
     </SafeAreaView>

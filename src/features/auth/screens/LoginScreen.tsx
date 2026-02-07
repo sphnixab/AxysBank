@@ -21,7 +21,7 @@ export default function LoginScreen() {
       const navigation =
         useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
-  const { setLocked } = useAuth(); // if you have lock state; optional
+const { setLocked, setSessionAndPersist } = useAuth();
   const [emailOrPhone, setEmailOrPhone] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -59,12 +59,19 @@ export default function LoginScreen() {
         setErr(error.message);
         return;
       }
+      if (!data.session) {
+        setErr("Login failed (no session).");
+        return;
+        }
+
+    await setSessionAndPersist(data.session);
+
 
       // At this point session exists.
       // Your flow says: after login -> PIN/biometrics unlock -> dashboard.
       // So we lock immediately and go to PinUnlock (or your AuthEntry).
       setLocked?.(true);
-      navigation.replace("PinUnlock");
+      navigation.replace("SetupBiometrics"); // or "PinUnlock" or "AuthEntry" based on your flow
     } catch (e: any) {
       setErr(e?.message ?? "Login failed. Try again.");
     } finally {

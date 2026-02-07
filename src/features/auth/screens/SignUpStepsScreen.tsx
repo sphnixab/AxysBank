@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
+import { setPin } from "../../../lib/pin";
 
 import {
   ActivityIndicator,
@@ -35,7 +36,6 @@ const PinImage = require("../../../../assets/images/PinImage.png");
 const PinSuccessIcon = require("../../../../assets/images/PinSuccessIcon.png"); 
 // (use your success tick image name/path)
 
-import { setPin } from "../../../lib/pin";
 
 // -----------------------------------------------------------------------------
 // THEME + I18N (simple local version)
@@ -352,8 +352,15 @@ const onNext = async () => {
   if (step === 6) {
     // TODO: Navigate to login / home
     // navigation.replace("Home");
+    // await setPinHash(pin); // pin is "1234"
+    const settedPin = await setPin(pin);
+    
+          if (settedPin) {
+            navigation.replace("SetupBiometrics");
+            // return;
+          }
+    
     navigation.replace("SetupBiometrics");
-    await setPin(pin); // pin is "1234"
 
     return;
   }
