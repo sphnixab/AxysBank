@@ -12,6 +12,7 @@ import {
   Text,
   TextInput,
   View,
+  Alert,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -29,6 +30,7 @@ export default function SignUpEmailScreen() {
     useNavigation<NativeStackNavigationProp<RootStackParamList>>();
 
   const { t } = useI18n();
+  const { colors } = useTheme();
 
   const [email, setEmail] = useState("");
   const [showEmailSuggestions, setShowEmailSuggestions] = useState(false);
@@ -43,7 +45,6 @@ export default function SignUpEmailScreen() {
     const v = email.trim();
     if (!v) return [];
 
-    // If user already typed full email with a domain -> don't show list
     if (v.includes("@") && v.split("@")[1]?.includes(".")) return [];
 
     const [localPart, domainPartRaw] = v.split("@");
@@ -66,39 +67,69 @@ export default function SignUpEmailScreen() {
     setCanAgree(false);
   };
 
+  const sendOtpAndGo = async () => {
+    if (!isNextEnabled) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+
+    const { error } = await supabase.auth.signInWithOtp({
+      email: cleanEmail,
+      options: { shouldCreateUser: true },
+    });
+
+    if (error) {
+      console.log("OTP Error:", error.message);
+      Alert.alert(t("signup.nextError"));
+      return;
+    }
+
+    navigation.navigate("VerifyEmail", { email: cleanEmail });
+  };
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         {/* Header */}
         <View style={styles.header}>
-          <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.backBtn}>
-            <Image source={BackIcon} style={styles.backIcon} resizeMode="contain"/>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={12}
+            style={styles.backBtn}
+          >
+            <Image source={BackIcon} style={styles.backIcon} resizeMode="contain" />
           </Pressable>
 
-          <Text style={styles.headerTitle}>{t("signup.title")}</Text>
-          <Text style={styles.headerSubtitle}>{t("signup.subtitle")}</Text>
+          <Text style={[styles.headerTitle, { color: colors.primaryTxt ?? "#F4F4F7" }]}>
+            {t("signup.title")}
+          </Text>
+          <Text style={[styles.headerSubtitle, { color: colors.secondaryTxt ?? "#A6A6A6" }]}>
+            {t("signup.subtitle")}
+          </Text>
         </View>
 
         {/* Form */}
         <View style={styles.form}>
-          <Text style={styles.label}>{t("signup.emailLabel")}</Text>
+          <Text style={[styles.label, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+            {t("signup.emailLabel")}
+          </Text>
 
           <View style={styles.inputWrap}>
             <TextInput
               ref={emailInputRef}
               value={email}
-              onChangeText={(t2) => {
-                setEmail(t2);
+              onChangeText={(txt) => {
+                setEmail(txt);
                 setShowEmailSuggestions(true);
               }}
               autoCapitalize="none"
               keyboardType="email-address"
-              style={styles.input}
+              style={[styles.input, { color: colors.primaryTxt ?? "#fff" }]}
+              placeholder={t("signup.emailPlaceholder")}
+              placeholderTextColor="rgba(255,255,255,0.35)"
               onFocus={() => setShowEmailSuggestions(true)}
-              // onBlur={() => setTimeout(() => setShowEmailSuggestions(false), 300)}
             />
           </View>
 
@@ -111,17 +142,18 @@ export default function SignUpEmailScreen() {
                 keyboardShouldPersistTaps="always"
                 keyboardDismissMode="none"
                 renderItem={({ item }) => (
-                <Pressable
-                  onPress={() => {
-                    setEmail(item);
-                    setShowEmailSuggestions(false);
-                    emailInputRef.current?.blur(); // optional
-                  }}
-                  style={styles.suggestionRow}
-                >
-                  <Text style={styles.suggestionText}>{item}</Text>
-                </Pressable>
-
+                  <Pressable
+                    onPress={() => {
+                      setEmail(item);
+                      setShowEmailSuggestions(false);
+                      emailInputRef.current?.blur();
+                    }}
+                    style={styles.suggestionRow}
+                  >
+                    <Text style={[styles.suggestionText, { color: colors.primaryTxt ?? "rgba(255,255,255,0.85)" }]}>
+                      {item}
+                    </Text>
+                  </Pressable>
                 )}
                 ItemSeparatorComponent={() => <View style={styles.suggestionSep} />}
               />
@@ -139,34 +171,19 @@ export default function SignUpEmailScreen() {
             <Text style={styles.termsText}>
               {t("signup.termsLine1")}{" "}
               <Text style={styles.link}>{t("signup.terms")}</Text>{" "}
-              {t("signup.and")} <Text style={styles.link}>{t("signup.privacy")}</Text>.
+              {t("signup.and")}{" "}
+              <Text style={styles.link}>{t("signup.privacy")}</Text>
+              {t("signup.termsDot")}
             </Text>
           </Pressable>
 
           <Pressable
             disabled={!isNextEnabled}
-            // onPress={() => navigation.navigate("VerifyEmail", { email: email.trim() })}
-            onPress={async () => {
-              if (!isNextEnabled) return;
-
-              const cleanEmail = email.trim().toLowerCase();
-
-              const { error } = await supabase.auth.signInWithOtp({
-                email: cleanEmail,
-                options: {shouldCreateUser: true }, // creates user if not exists
-              });
-
-              if (error) {
-                console.log("OTP Error:", error.message);
-                return;
-              }
-
-              navigation.navigate("VerifyEmail", { email: email });
-            }}
+            onPress={sendOtpAndGo}
             style={({ pressed }) => [
               styles.nextBtn,
               !isNextEnabled && styles.nextBtnDisabled,
-              pressed && isNextEnabled && { opacity: 0.9 },
+              pressed && isNextEnabled && styles.pressed,
             ]}
           >
             <Text style={styles.nextBtnText}>{t("common.next")}</Text>
@@ -182,26 +199,28 @@ export default function SignUpEmailScreen() {
         >
           <View style={styles.modalOverlay}>
             <View style={styles.termsCard}>
-              <Text style={styles.termsTitle}>{t("terms.title")}</Text>
+              <Text style={[styles.termsTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+                {t("terms.title")}
+              </Text>
               <View style={styles.termsDivider} />
 
-                <ScrollView
-                  keyboardShouldPersistTaps="handled"
-                  style={styles.termsScroll}
-                  contentContainerStyle={styles.termsScrollContent}
-                  showsVerticalScrollIndicator
-                  scrollEventThrottle={16}
-                  onScroll={({ nativeEvent }) => {
-                    const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
-
-                    const isCloseToBottom =
-                      layoutMeasurement.height + contentOffset.y >= contentSize.height - 40;
-
-                    if (isCloseToBottom) setCanAgree(true);
-                  }}
-                >
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                style={styles.termsScroll}
+                contentContainerStyle={styles.termsScrollContent}
+                showsVerticalScrollIndicator
+                scrollEventThrottle={16}
+                onScroll={({ nativeEvent }) => {
+                  const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
+                  const isCloseToBottom =
+                    layoutMeasurement.height + contentOffset.y >= contentSize.height - 40;
+                  if (isCloseToBottom) setCanAgree(true);
+                }}
+              >
                 <Text style={styles.termsBody}>{t("terms.body")}</Text>
-                <Text style={styles.termsSection}>{t("privacy.title")}</Text>
+                <Text style={[styles.termsSection, { color: colors.primaryTxt ?? "#fff" }]}>
+                  {t("privacy.title")}
+                </Text>
                 <Text style={styles.termsBody}>{t("privacy.body")}</Text>
               </ScrollView>
 
@@ -214,7 +233,9 @@ export default function SignUpEmailScreen() {
                   <Text style={styles.termsCheckText}>
                     {t("signup.termsLine1")}{" "}
                     <Text style={styles.termsLink}>{t("signup.terms")}</Text>{" "}
-                    {t("signup.and")} <Text style={styles.termsLink}>{t("signup.privacy")}</Text>.
+                    {t("signup.and")}{" "}
+                    <Text style={styles.termsLink}>{t("signup.privacy")}</Text>
+                    {t("signup.termsDot")}
                   </Text>
                 </View>
 
@@ -227,7 +248,7 @@ export default function SignUpEmailScreen() {
                   style={({ pressed }) => [
                     styles.agreeBtn,
                     !canAgree && styles.agreeBtnDisabled,
-                    pressed && canAgree && { opacity: 0.9 },
+                    pressed && canAgree && styles.pressed,
                   ]}
                 >
                   <Text style={styles.agreeBtnText}>{t("terms.agree")}</Text>
@@ -242,20 +263,19 @@ export default function SignUpEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#0B0B0B", paddingBottom: 22 },
-  container: { flex: 1 ,},
+  safe: { flex: 1, paddingBottom: 22 },
+  container: { flex: 1 },
 
-  backIcon: {width: 24, height: 24,},
+  backIcon: { width: 24, height: 24 },
 
-  header: { paddingHorizontal: 18, paddingTop: 22},
+  header: { paddingHorizontal: 18, paddingTop: 22 },
   backBtn: { width: 40, height: 40, justifyContent: "center" },
-  backArrow: { color: "#fff", fontSize: 22, fontWeight: "600" },
 
-  headerTitle: { color: "#F4F4F7", fontSize: 20, fontWeight: "500", marginTop: 10, lineHeight: 24 },
-  headerSubtitle: { color: "#A6A6A6", fontSize: 14, lineHeight: 20, marginTop: 8, fontWeight: "200" },
+  headerTitle: { fontSize: 20, fontWeight: "500", marginTop: 10, lineHeight: 24 },
+  headerSubtitle: { fontSize: 14, lineHeight: 20, marginTop: 8, fontWeight: "200" },
 
   form: { paddingHorizontal: 18, marginTop: 22 },
-  label: { color: "rgba(255,255,255,0.55)", fontSize: 14, marginBottom: 10 },
+  label: { fontSize: 14, marginBottom: 10 },
 
   inputWrap: {
     borderRadius: 10,
@@ -266,26 +286,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     justifyContent: "center",
   },
-  input: { color: "#fff", fontSize: 16 },
+  input: { fontSize: 16 },
 
   suggestionBox: {
     position: "absolute",
-    top: 95, // adjust if needed
+    top: 95,
     left: 18,
     right: 18,
-
     borderRadius: 12,
     overflow: "hidden",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
     backgroundColor: "rgba(18,18,18,0.98)",
-
     zIndex: 999,
-    elevation: 999, // Android
+    elevation: 999,
   },
 
   suggestionRow: { paddingHorizontal: 14, paddingVertical: 12 },
-  suggestionText: { color: "rgba(255,255,255,0.85)", fontSize: 15 },
+  suggestionText: { fontSize: 15 },
   suggestionSep: { height: 1, backgroundColor: "rgba(255,255,255,0.06)" },
 
   bottomBar: {
@@ -318,7 +336,13 @@ const styles = StyleSheet.create({
   termsText: { flex: 1, color: "rgba(255,255,255,0.6)", fontSize: 13.5, lineHeight: 19 },
   link: { color: "rgba(255,255,255,0.9)", textDecorationLine: "underline" },
 
-  nextBtn: { height: 52, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center" },
+  nextBtn: {
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   nextBtnDisabled: { opacity: 0.5 },
   nextBtnText: { color: "#0B0B0B", fontSize: 16, fontWeight: "700" },
 
@@ -341,16 +365,22 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.06)",
   },
-  termsTitle: { color: "#fff", fontSize: 22, fontWeight: "700", paddingHorizontal: 16, paddingBottom: 12 },
+  termsTitle: { fontSize: 22, fontWeight: "700", paddingHorizontal: 16, paddingBottom: 12 },
   termsDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.08)" },
 
   termsScroll: { flex: 1 },
   termsScrollContent: { paddingHorizontal: 16, paddingVertical: 14, paddingBottom: 30 },
 
   termsBody: { color: "rgba(255,255,255,0.65)", fontSize: 14, lineHeight: 20 },
-  termsSection: { color: "#fff", fontSize: 20, fontWeight: "700", marginTop: 22, marginBottom: 10 },
+  termsSection: { fontSize: 20, fontWeight: "700", marginTop: 22, marginBottom: 10 },
 
-  termsBottom: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.08)" },
+  termsBottom: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 16,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255,255,255,0.08)",
+  },
 
   termsCheckRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 12 },
   termsCheckbox: {
@@ -370,7 +400,15 @@ const styles = StyleSheet.create({
   termsCheckText: { flex: 1, color: "rgba(255,255,255,0.65)", fontSize: 14, lineHeight: 20 },
   termsLink: { color: "rgba(255,255,255,0.9)", textDecorationLine: "underline" },
 
-  agreeBtn: { height: 52, borderRadius: 10, backgroundColor: "rgba(255,255,255,0.95)", alignItems: "center", justifyContent: "center" },
+  agreeBtn: {
+    height: 52,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   agreeBtnDisabled: { opacity: 0.35 },
   agreeBtnText: { color: "#000", fontSize: 16, fontWeight: "700" },
+
+  pressed: { opacity: 0.9 },
 });

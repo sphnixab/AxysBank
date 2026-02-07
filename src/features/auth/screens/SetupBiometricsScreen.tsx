@@ -1,5 +1,5 @@
 // src/features/auth/screens/SetupBiometricsScreen.tsx
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import {
   Modal,
   Pressable,
@@ -13,23 +13,30 @@ import {
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
-import { enableBiometricsAndStoreToken, setBiometricsEnabledFlag, getBiometricKind } from "../../../lib/biometrics";
+import {
+  enableBiometricsAndStoreToken,
+  setBiometricsEnabledFlag,
+  getBiometricKind,
+} from "../../../lib/biometrics";
 import { supabase } from "../../../lib/supabase";
+import { useI18n } from "../../../app/providers/I18nProvider";
+import { useTheme } from "../../shared/theme/ThemeProvider";
 
-const FaceIcon = require("../../../../assets/images/face.png"); // use your icons
+const FaceIcon = require("../../../../assets/images/face.png");
 const FingerIcon = require("../../../../assets/images/fingerprint.png");
 
 type Tab = "fingerprint" | "face";
 
 export default function SetupBiometricsScreen() {
-  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+
+  const { t } = useI18n();
+  const { colors } = useTheme();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [tab, setTab] = useState<Tab>("fingerprint");
   const [loading, setLoading] = useState(false);
-
-  const title = "Setup Biometrics";
-  const subtitle = "Use biometrics to quickly and securely log in";
 
   const close = () => {
     if (loading) return;
@@ -37,7 +44,6 @@ export default function SetupBiometricsScreen() {
   };
 
   const goNext = () => {
-    // next after biometrics setup in your flow
     navigation.replace("Dashboard");
   };
 
@@ -48,24 +54,24 @@ export default function SetupBiometricsScreen() {
       const kind = await getBiometricKind();
       if (kind === "none") {
         Alert.alert(
-          "Biometrics not available",
-          "Your device does not support Face ID / Fingerprint or no biometrics are enrolled."
+          t("biometrics.alertNotAvailableTitle"),
+          t("biometrics.alertNotAvailableMsg")
         );
-        setLoading(false);
         return;
       }
 
-      // Open your UI modal (with tabs)
+      // Open modal
       setModalVisible(true);
 
-      // Preselect best tab
-      if (kind === "face") setTab("face");
-      else setTab("fingerprint");
-
-      setLoading(false);
+      // Preselect tab based on device
+      setTab(kind === "face" ? "face" : "fingerprint");
     } catch (e: any) {
+      Alert.alert(
+        t("biometrics.alertErrorTitle"),
+        e?.message ?? t("biometrics.alertCheckFailed")
+      );
+    } finally {
       setLoading(false);
-      Alert.alert("Error", e?.message ?? "Failed to check biometrics");
     }
   };
 
@@ -73,35 +79,39 @@ export default function SetupBiometricsScreen() {
     try {
       setLoading(true);
 
-      // ✅ Store a secure token for future unlock
-      // Use refresh_token (recommended) so you can refresh session later.
       const session = (await supabase.auth.getSession()).data.session;
       const refreshToken = session?.refresh_token;
 
       if (!refreshToken) {
-        setLoading(false);
-        Alert.alert("Session missing", "Please complete email verification first.");
+        Alert.alert(
+          t("biometrics.alertSessionMissingTitle"),
+          t("biometrics.alertSessionMissingMsg")
+        );
         return;
       }
 
       await enableBiometricsAndStoreToken(refreshToken);
       await setBiometricsEnabledFlag(true);
 
-
-      setLoading(false);
       setModalVisible(false);
       goNext();
     } catch (e: any) {
+      Alert.alert(
+        t("biometrics.alertSetupFailedTitle"),
+        e?.message ?? t("biometrics.alertSetupFailedMsg")
+      );
+    } finally {
       setLoading(false);
-      Alert.alert("Biometrics setup failed", e?.message ?? "Please try again");
     }
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}>
       <View style={styles.topRow}>
         <Pressable onPress={goNext} hitSlop={12} style={styles.closeBtn}>
-          <Text style={styles.closeTxt}>×</Text>
+          <Text style={[styles.closeTxt, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.75)" }]}>
+            ×
+          </Text>
         </Pressable>
       </View>
 
@@ -112,58 +122,123 @@ export default function SetupBiometricsScreen() {
           <Image source={FingerIcon} style={styles.icon} />
         </View>
 
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        <Text style={[styles.title, { color: colors.primaryTxt ?? "#fff" }]}>
+          {t("biometrics.title")}
+        </Text>
+        <Text style={[styles.subtitle, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.6)" }]}>
+          {t("biometrics.subtitle")}
+        </Text>
       </View>
 
       <View style={styles.bottom}>
         <Pressable
           onPress={onSetupPress}
           disabled={loading}
-          style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }, loading && { opacity: 0.6 }]}
+          style={({ pressed }) => [
+            styles.primaryBtn,
+            (pressed || loading) && styles.pressed,
+          ]}
         >
-          <Text style={styles.primaryTxt}>Setup Biometrics</Text>
+          <Text style={styles.primaryTxt}>{t("biometrics.setupBtn")}</Text>
         </Pressable>
 
-        <Pressable onPress={goNext} style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.9 }]}>
-          <Text style={styles.secondaryTxt}>Skip for Now</Text>
+        <Pressable
+          onPress={goNext}
+          disabled={loading}
+          style={({ pressed }) => [
+            styles.secondaryBtn,
+            pressed && styles.pressed,
+            loading && { opacity: 0.6 },
+          ]}
+        >
+          <Text style={[styles.secondaryTxt, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.75)" }]}>
+            {t("biometrics.skipBtn")}
+          </Text>
         </Pressable>
       </View>
 
-      {/* Modal that matches your second/third screenshots */}
-      <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={close}>
+      {/* Modal */}
+      <Modal
+        visible={modalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={close}
+      >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <View style={styles.segment}>
               <Pressable
                 onPress={() => setTab("fingerprint")}
-                style={[styles.segmentItem, tab === "fingerprint" && styles.segmentItemOn]}
+                disabled={loading}
+                style={[
+                  styles.segmentItem,
+                  tab === "fingerprint" && styles.segmentItemOn,
+                ]}
               >
-                <Text style={[styles.segmentTxt, tab === "fingerprint" && styles.segmentTxtOn]}>Fingerprint</Text>
+                <Text
+                  style={[
+                    styles.segmentTxt,
+                    tab === "fingerprint" && styles.segmentTxtOn,
+                  ]}
+                >
+                  {t("biometrics.tabFingerprint")}
+                </Text>
               </Pressable>
+
               <Pressable
                 onPress={() => setTab("face")}
-                style={[styles.segmentItem, tab === "face" && styles.segmentItemOn]}
+                disabled={loading}
+                style={[
+                  styles.segmentItem,
+                  tab === "face" && styles.segmentItemOn,
+                ]}
               >
-                <Text style={[styles.segmentTxt, tab === "face" && styles.segmentTxtOn]}>Face</Text>
+                <Text
+                  style={[
+                    styles.segmentTxt,
+                    tab === "face" && styles.segmentTxtOn,
+                  ]}
+                >
+                  {t("biometrics.tabFace")}
+                </Text>
               </Pressable>
             </View>
 
-            <Text style={styles.modalTitle}>Biometrics Setup</Text>
-            <Text style={styles.modalSub}>
-              {tab === "face" ? "Scan your face" : "Scan your fingerprint"}
+            <Text style={[styles.modalTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+              {t("biometrics.modalTitle")}
             </Text>
 
-            <Pressable onPress={close} disabled={loading} style={styles.cancelBtn}>
-              <Text style={styles.cancelTxt}>Cancel</Text>
+            <Text style={[styles.modalSub, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.65)" }]}>
+              {tab === "face"
+                ? t("biometrics.modalSubFace")
+                : t("biometrics.modalSubFingerprint")}
+            </Text>
+
+            {/* Cancel */}
+            <Pressable
+              onPress={close}
+              disabled={loading}
+              style={({ pressed }) => [
+                styles.cancelBtn,
+                pressed && styles.pressed,
+                loading && { opacity: 0.6 },
+              ]}
+            >
+              <Text style={[styles.cancelTxt, { color: colors.primaryTxt ?? "rgba(255,255,255,0.85)" }]}>
+                {t("common.cancel")}
+              </Text>
             </Pressable>
 
+            {/* Confirm */}
             <Pressable
               onPress={onConfirmEnable}
               disabled={loading}
-              style={({ pressed }) => [styles.hiddenConfirm, pressed && { opacity: 0.9 }]}
+              style={({ pressed }) => [
+                styles.confirmBtn,
+                (pressed || loading) && styles.pressed,
+              ]}
             >
-              {/* Hidden confirm tap area if you want; otherwise remove */}
+              <Text style={styles.confirmTxt}>{t("biometrics.setupBtn")}</Text>
             </Pressable>
           </View>
         </View>
@@ -173,25 +248,31 @@ export default function SetupBiometricsScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#0B0B0B" },
+  safe: { flex: 1 },
 
   topRow: { paddingHorizontal: 18, paddingTop: 10 },
   closeBtn: { width: 44, height: 44, justifyContent: "center" },
-  closeTxt: { color: "rgba(255,255,255,0.75)", fontSize: 28, lineHeight: 28 },
+  closeTxt: { fontSize: 28, lineHeight: 28 },
 
-  center: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
-  iconsRow: { flexDirection: "row", alignItems: "center", gap: 18, marginBottom: 18 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  iconsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 18,
+    marginBottom: 18,
+  },
   icon: { width: 44, height: 44, tintColor: "rgba(255,255,255,0.7)" },
   divider: { width: 1, height: 26, backgroundColor: "rgba(255,255,255,0.18)" },
 
-  title: { color: "#fff", fontSize: 24, fontWeight: "600", marginTop: 10 },
-  subtitle: { marginTop: 10, color: "rgba(255,255,255,0.6)", fontSize: 13.5, textAlign: "center" },
+  title: { fontSize: 24, fontWeight: "600", marginTop: 10 },
+  subtitle: { marginTop: 10, fontSize: 13.5, textAlign: "center" },
 
-  bottom: {
-    paddingHorizontal: 18,
-    paddingBottom: 18,
-    gap: 10,
-  },
+  bottom: { paddingHorizontal: 18, paddingBottom: 18, gap: 10 },
 
   primaryBtn: {
     height: 54,
@@ -211,9 +292,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  secondaryTxt: { color: "rgba(255,255,255,0.75)", fontSize: 16, fontWeight: "600" },
+  secondaryTxt: { fontSize: 16, fontWeight: "600" },
 
-  modalOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center" },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   modalCard: {
     width: "86%",
     maxWidth: 420,
@@ -233,13 +319,19 @@ const styles = StyleSheet.create({
     width: "100%",
     marginBottom: 14,
   },
-  segmentItem: { flex: 1, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  segmentItem: {
+    flex: 1,
+    height: 34,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   segmentItemOn: { backgroundColor: "rgba(255,255,255,0.10)" },
   segmentTxt: { color: "rgba(255,255,255,0.65)", fontWeight: "600" },
   segmentTxtOn: { color: "rgba(255,255,255,0.92)" },
 
-  modalTitle: { color: "#fff", fontSize: 18, fontWeight: "700", marginTop: 2 },
-  modalSub: { color: "rgba(255,255,255,0.65)", marginTop: 8, marginBottom: 14 },
+  modalTitle: { fontSize: 18, fontWeight: "700", marginTop: 2 },
+  modalSub: { marginTop: 8, marginBottom: 14 },
 
   cancelBtn: {
     height: 40,
@@ -248,9 +340,20 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
     alignItems: "center",
     justifyContent: "center",
-    width: "55%",
+    width: "80%",
+    marginBottom: 10,
   },
-  cancelTxt: { color: "rgba(255,255,255,0.85)", fontWeight: "700" },
+  cancelTxt: { fontWeight: "700" },
 
-  hiddenConfirm: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, opacity: 0 },
+  confirmBtn: {
+    height: 44,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.95)",
+    alignItems: "center",
+    justifyContent: "center",
+    width: "80%",
+  },
+  confirmTxt: { color: "#000", fontWeight: "800" },
+
+  pressed: { opacity: 0.85 },
 });

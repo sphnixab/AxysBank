@@ -2,10 +2,11 @@ import React, { useMemo, useRef, useState } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
-import { setPin } from "../../../lib/pin";
+import { setPin as setPinInStore } from "../../../lib/pin";
+import { useI18n } from "../../../app/providers/I18nProvider";
+import { useTheme } from "../../shared/theme/ThemeProvider";
 
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   KeyboardAvoidingView,
@@ -20,168 +21,13 @@ import {
   View,
 } from "react-native";
 
-/**
- * Assets (add these images in your assets folder)
- * - backIcon.png
- * - calendar.png
- * - chevronDown.png
- * - eye.png
- * - pin.png
- */
 const BackIcon = require("../../../../assets/images/backIcon.png");
 const CalendarIcon = require("../../../../assets/images/CalendarIcon.png");
 const ChevronDownIcon = require("../../../../assets/images/ChevronDownIcon.png");
 const EyeIcon = require("../../../../assets/images/EyeIcon.png");
 const PinImage = require("../../../../assets/images/PinImage.png");
-const PinSuccessIcon = require("../../../../assets/images/PinSuccessIcon.png"); 
-// (use your success tick image name/path)
+const PinSuccessIcon = require("../../../../assets/images/PinSuccessIcon.png");
 
-
-// -----------------------------------------------------------------------------
-// THEME + I18N (simple local version)
-// Replace these hooks with your real ThemeProvider + I18nProvider later.
-// -----------------------------------------------------------------------------
-type LangCode = "en" | "ja";
-
-function useAppLang(): LangCode {
-  // TODO: replace with your language context (selected language from Welcome)
-  return "en";
-}
-
-function useAppColors() {
-  // TODO: replace with your theme context (dark/light etc.)
-  return {
-    bg: "#0B0B0B",
-    card: "rgba(18,18,18,0.96)",
-    divider: "rgba(255,255,255,0.08)",
-
-    primaryText: "#FFFFFF",
-    secondaryText: "rgba(255,255,255,0.62)",
-    mutedText: "rgba(255,255,255,0.45)",
-
-    inputBg: "rgba(255,255,255,0.06)",
-    inputBorder: "rgba(255,255,255,0.12)",
-
-    buttonBg: "rgba(255,255,255,0.95)",
-    buttonText: "#0B0B0B",
-    buttonDisabledBg: "rgba(255,255,255,0.18)",
-    buttonDisabledText: "rgba(255,255,255,0.55)",
-
-    error: "#FF4D4D",
-    success: "rgba(255,255,255,0.85)",
-  };
-}
-
-function useT() {
-  const lang = useAppLang();
-  const dict = {
-    en: {
-      next: "Next",
-      letsKnowYou: "Let’s get to know you",
-      firstName: "First name",
-      middleName: "Middle name (optional)",
-      lastName: "Last name",
-      dob: "Date of birth",
-      nationality: "Nationality",
-      select: "Select",
-
-      pepTitle: "Let’s get to know you",
-      pepQ: "Are you a PEP (Politically Exposed Person)?",
-      yes: "Yes",
-      no: "No",
-      pepInfo:
-        "PEP refers to individuals in public office or with significant political influence (e.g., government officials, legislators, central bank executives). Regular individuals are not considered PEPs.",
-
-      addressTitle: "What’s your residential address?",
-      selectCountry: "Select Country",
-      search: "Search",
-      enterResidential: "Enter your residential address",
-      addManual: "Add Address Manually",
-      streetOrBuilding: "Street address or building",
-      cityTown: "City/town/village",
-      zip: "Zip/postal code",
-      state: "State/region/province",
-      country: "Country",
-
-      createPassword: "Create password",
-      passwordSubtitle:
-        "Create a strong and secure password to protect your account and ensure your information stays safe.",
-      password: "Password",
-      confirmPassword: "Confirm Password",
-      ruleMin8: "Minimum 8 characters",
-      ruleUpper: "At least one uppercase letter",
-      ruleLower: "At least one lowercase letter",
-      ruleNumber: "At least one number",
-      ruleSpecial: "At least one special character",
-      ruleMatch: "Password Match",
-
-      setupPin: "Setup PIN code",
-      setupPinSubtitle: "Setup PIN code to quickly and securely log in",
-      confirmPin: "Confirm PIN code",
-      confirmPinSubtitle: "Re-enter the PIN code you just set",
-      pinMismatch: "PIN does not match. Please try again.",
-      pinSuccessTitle: "PIN set up successfully",
-      pinSuccessSubtitle: "You can now use your PIN to log in",
-
-    },
-    ja: {
-      next: "次へ",
-      letsKnowYou: "あなたについて教えてください",
-      firstName: "名",
-      middleName: "ミドルネーム（任意）",
-      lastName: "姓",
-      dob: "生年月日",
-      nationality: "国籍",
-      select: "選択",
-
-      pepTitle: "あなたについて教えてください",
-      pepQ: "PEP（政治的に影響力のある人物）ですか？",
-      yes: "はい",
-      no: "いいえ",
-      pepInfo:
-        "PEPとは、公職にある人や重要な政治的影響力を持つ人（例：政府高官、議員、中央銀行幹部）を指します。一般の方は通常PEPに該当しません。",
-
-      addressTitle: "居住住所はどこですか？",
-      selectCountry: "国を選択",
-      search: "検索",
-      enterResidential: "住所を入力",
-      addManual: "手動で住所を追加",
-      streetOrBuilding: "番地・建物名",
-      cityTown: "市区町村",
-      zip: "郵便番号",
-      state: "都道府県/州",
-      country: "国",
-
-      createPassword: "パスワードを作成",
-      passwordSubtitle:
-        "強力で安全なパスワードを作成し、アカウントを保護してください。",
-      password: "パスワード",
-      confirmPassword: "パスワード確認",
-      ruleMin8: "8文字以上",
-      ruleUpper: "大文字を1つ以上",
-      ruleLower: "小文字を1つ以上",
-      ruleNumber: "数字を1つ以上",
-      ruleSpecial: "記号を1つ以上",
-      ruleMatch: "パスワード一致",
-
-      setupPin: "PINコードを設定",
-      setupPinSubtitle: "素早く安全にログインするためにPINを設定します",
-      confirmPin: "PINコードを確認",
-      confirmPinSubtitle: "設定したPINをもう一度入力してください",
-      pinMismatch: "PINが一致しません。もう一度お試しください。",
-      pinSuccessTitle: "PINの設定が完了しました",
-      pinSuccessSubtitle: "PINでログインできます",
-
-    },
-  } as const;
-
-  const t = (key: keyof typeof dict.en) => dict[lang][key] ?? dict.en[key];
-  return { t, lang };
-}
-
-// -----------------------------------------------------------------------------
-// Data
-// -----------------------------------------------------------------------------
 const COUNTRIES = [
   "United States of America",
   "United Kingdom",
@@ -205,40 +51,38 @@ const ADDRESS_SUGGESTIONS = [
   "12 Main Street, Riverbend Village 40218",
 ];
 
-// -----------------------------------------------------------------------------
-// Component
-// -----------------------------------------------------------------------------
 type Step = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 const TOTAL_STEPS = 7;
 
 type RouteParams = { email?: string };
 
 export default function SignUpStepsScreen() {
-  const colors = useAppColors();
-  const { t } = useT();
+  const { t } = useI18n();
+  const { colors } = useTheme();
+
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
-    const navigation =
-      useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-    const route = useRoute();
-    const params = (route as any)?.params as RouteParams | undefined;
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const route = useRoute();
+  const params = (route as any)?.params as RouteParams | undefined;
 
   const [step, setStep] = useState<Step>(0);
 
-  // Step 1
+  // Step 0
   const [firstName, setFirstName] = useState("John");
   const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("Doe");
-  const [dob, setDob] = useState<string>(""); // keep as string for now
+  const [dob, setDob] = useState<string>("");
   const [nationality, setNationality] = useState<string>("");
 
   const [dobModal, setDobModal] = useState(false);
   const [nationalityModal, setNationalityModal] = useState(false);
 
-  // Step 2 (PEP)
+  // Step 1 (PEP)
   const [pep, setPep] = useState<null | "yes" | "no">(null);
 
-  // Step 3 (Address)
+  // Step 2 (Address)
   const [country, setCountry] = useState<string>("");
   const [countrySheet, setCountrySheet] = useState(false);
   const [countryQuery, setCountryQuery] = useState("");
@@ -253,25 +97,21 @@ export default function SignUpStepsScreen() {
   const [zip, setZip] = useState("");
   const [stateRegion, setStateRegion] = useState("");
 
-  // Step 4 (Password)
+  // Step 3 (Password)
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwVisible, setPwVisible] = useState(false);
   const [cpwVisible, setCpwVisible] = useState(false);
 
-  // Step 5/6 (PIN)
-  const [pin, setPin] = useState<string[]>(["", "", "", ""]);
-  const [pin2, setPin2] = useState<string[]>(["", "", "", ""]);
+  // Step 4/5/6 (PIN)
+  const [pin, setPinDigits] = useState<string[]>(["", "", "", ""]);
+  const [pin2, setPin2Digits] = useState<string[]>(["", "", "", ""]);
   const pinRefs = useRef<Array<TextInput | null>>([]);
   const pin2Refs = useRef<Array<TextInput | null>>([]);
   const [pinError, setPinError] = useState<string>("");
 
-  // Progress (thin bar top)
-  const progressPct = useMemo(() => {
-    return (step + 1) / TOTAL_STEPS;
-  }, [step]);
+  const progressPct = useMemo(() => (step + 1) / TOTAL_STEPS, [step]);
 
-  // validations (enable next)
   const canNext = useMemo(() => {
     if (step === 0) {
       return (
@@ -305,7 +145,6 @@ export default function SignUpStepsScreen() {
     if (step === 4) return pin.join("").length === 4;
     if (step === 5) return pin2.join("").length === 4;
     if (step === 6) return true;
-
     return false;
   }, [
     step,
@@ -332,74 +171,60 @@ export default function SignUpStepsScreen() {
     else setStep((s) => (s - 1) as Step);
   };
 
-const onNext = async () => {
-  // Step 5: Confirm PIN -> if matches, go to success screen
-  if (step === 5) {
-    const p1 = pin.join("");
-    const p2 = pin2.join("");
+  const onNext = async () => {
+    // Step 5: Confirm PIN -> if matches, go to success screen
+    if (step === 5) {
+      const p1 = pin.join("");
+      const p2 = pin2.join("");
 
-    if (p1 !== p2) {
-      setPinError(t("pinMismatch"));
+      if (p1 !== p2) {
+        setPinError(t("steps.pinMismatch"));
+        return;
+      }
+
+      setPinError("");
+      setStep(6);
       return;
     }
 
-    setPinError("");
-    setStep(6); // ✅ show success screen
-    return;
-  }
+    // Step 6: Success -> continue
+    if (step === 6) {
+      const pinString = pin.join("");
+      const ok = await setPinInStore(pinString);
+      if (ok) navigation.replace("SetupBiometrics");
+      else navigation.replace("SetupBiometrics"); // keep your flow; optionally show an error screen later
+      return;
+    }
 
-  // Step 6: Success -> continue
-  if (step === 6) {
-    // TODO: Navigate to login / home
-    // navigation.replace("Home");
-    // await setPinHash(pin); // pin is "1234"
-    const settedPin = await setPin(pin);
-    
-          if (settedPin) {
-            navigation.replace("SetupBiometrics");
-            // return;
-          }
-    
-    navigation.replace("SetupBiometrics");
+    // moving to confirm PIN
+    if (step === 4) {
+      setPinError("");
+      setPin2Digits(["", "", "", ""]);
+      setTimeout(() => pin2Refs.current[0]?.focus?.(), 0);
+    }
 
-    return;
-  }
+    setStep((s) => (s + 1) as Step);
+  };
 
-  // moving to confirm PIN
-  if (step === 4) {
-    setPinError("");
-    setPin2(["", "", "", ""]);
-    setTimeout(() => pin2Refs.current[0]?.focus?.(), 0);
-  }
-
-  setStep((s) => (s + 1) as Step);
-};
-
-
-  // Country filtering
   const filteredCountries = useMemo(() => {
     const q = countryQuery.trim().toLowerCase();
     if (!q) return COUNTRIES;
     return COUNTRIES.filter((c) => c.toLowerCase().includes(q));
   }, [countryQuery]);
 
-  // Address suggestions filtering (dummy)
   const filteredAddressSuggestions = useMemo(() => {
     const q = addressText.trim().toLowerCase();
     if (!q) return [];
     return ADDRESS_SUGGESTIONS.filter((a) => a.toLowerCase().includes(q));
   }, [addressText]);
 
-  // ---------------------------------------------------------------------------
-  // Render
-  // ---------------------------------------------------------------------------
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Header (Back + Progress bar) */}
+        {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
             <Image source={BackIcon} style={styles.backIcon} />
@@ -418,49 +243,44 @@ const onNext = async () => {
         >
           {step === 0 && (
             <View>
-              <Text style={styles.h1}>{t("letsKnowYou")}</Text>
+              <Text style={styles.h1}>{t("steps.letsKnowYou")}</Text>
 
-              <Text style={styles.label}>{t("firstName")}</Text>
+              <Text style={styles.label}>{t("steps.firstName")}</Text>
               <TextInput
                 value={firstName}
                 onChangeText={setFirstName}
                 style={styles.input}
-                placeholderTextColor={colors.mutedText}
+                placeholderTextColor={styles._muted.color as any}
               />
 
-              <Text style={styles.label}>{t("middleName")}</Text>
+              <Text style={styles.label}>{t("steps.middleName")}</Text>
               <TextInput
                 value={middleName}
                 onChangeText={setMiddleName}
                 style={styles.input}
-                placeholderTextColor={colors.mutedText}
+                placeholderTextColor={styles._muted.color as any}
               />
 
-              <Text style={styles.label}>{t("lastName")}</Text>
+              <Text style={styles.label}>{t("steps.lastName")}</Text>
               <TextInput
                 value={lastName}
                 onChangeText={setLastName}
                 style={styles.input}
-                placeholderTextColor={colors.mutedText}
+                placeholderTextColor={styles._muted.color as any}
               />
 
-              <Text style={styles.label}>{t("dob")}</Text>
+              <Text style={styles.label}>{t("steps.dob")}</Text>
               <Pressable onPress={() => setDobModal(true)} style={styles.selectRow}>
                 <Text style={[styles.selectText, !dob && styles.selectPlaceholder]}>
-                  {dob || t("select")}
+                  {dob || t("steps.select")}
                 </Text>
                 <Image source={CalendarIcon} style={styles.iconRight} />
               </Pressable>
 
-              <Text style={styles.label}>{t("nationality")}</Text>
+              <Text style={styles.label}>{t("steps.nationality")}</Text>
               <Pressable onPress={() => setNationalityModal(true)} style={styles.selectRow}>
-                <Text
-                  style={[
-                    styles.selectText,
-                    !nationality && styles.selectPlaceholder,
-                  ]}
-                >
-                  {nationality || t("select")}
+                <Text style={[styles.selectText, !nationality && styles.selectPlaceholder]}>
+                  {nationality || t("steps.select")}
                 </Text>
                 <Image source={ChevronDownIcon} style={styles.iconRight} />
               </Pressable>
@@ -469,65 +289,54 @@ const onNext = async () => {
 
           {step === 1 && (
             <View>
-              <Text style={styles.h1}>{t("pepTitle")}</Text>
-              <Text style={styles.label}>{t("pepQ")}</Text>
+              <Text style={styles.h1}>{t("steps.pepTitle")}</Text>
+              <Text style={styles.label}>{t("steps.pepQ")}</Text>
 
               <View style={styles.twoCol}>
                 <Pressable
                   onPress={() => setPep("yes")}
-                  style={[
-                    styles.choiceCard,
-                    pep === "yes" && styles.choiceCardOn,
-                  ]}
+                  style={[styles.choiceCard, pep === "yes" && styles.choiceCardOn]}
                 >
                   <View style={[styles.radio, pep === "yes" && styles.radioOn]} />
-                  <Text style={styles.choiceText}>{t("yes")}</Text>
+                  <Text style={styles.choiceText}>{t("steps.yes")}</Text>
                 </Pressable>
 
                 <Pressable
                   onPress={() => setPep("no")}
-                  style={[
-                    styles.choiceCard,
-                    pep === "no" && styles.choiceCardOn,
-                  ]}
+                  style={[styles.choiceCard, pep === "no" && styles.choiceCardOn]}
                 >
                   <View style={[styles.radio, pep === "no" && styles.radioOn]} />
-                  <Text style={styles.choiceText}>{t("no")}</Text>
+                  <Text style={styles.choiceText}>{t("steps.no")}</Text>
                 </Pressable>
               </View>
 
               <View style={styles.infoCard}>
                 <Text style={styles.infoIcon}>i</Text>
-                <Text style={styles.infoText}>{t("pepInfo")}</Text>
+                <Text style={styles.infoText}>{t("steps.pepInfo")}</Text>
               </View>
             </View>
           )}
 
           {step === 2 && (
             <View>
-              <Text style={styles.h1}>{t("addressTitle")}</Text>
+              <Text style={styles.h1}>{t("steps.addressTitle")}</Text>
 
               {!manualMode ? (
                 <>
-                  <Text style={styles.label}>{t("selectCountry")}</Text>
+                  <Text style={styles.label}>{t("steps.selectCountry")}</Text>
                   <Pressable onPress={() => setCountrySheet(true)} style={styles.selectRow}>
-                    <Text
-                      style={[
-                        styles.selectText,
-                        !country && styles.selectPlaceholder,
-                      ]}
-                    >
-                      {country || t("select")}
+                    <Text style={[styles.selectText, !country && styles.selectPlaceholder]}>
+                      {country || t("steps.select")}
                     </Text>
                     <Image source={ChevronDownIcon} style={styles.iconRight} />
                   </Pressable>
 
-                  <Text style={[styles.label, { marginTop: 18 }]}>{t("enterResidential")}</Text>
+                  <Text style={[styles.label, { marginTop: 18 }]}>
+                    {t("steps.enterResidential")}
+                  </Text>
+
                   <View style={{ position: "relative" }}>
-                    <Pressable
-                      onPress={() => setShowAddressSuggestions(true)}
-                      style={styles.selectRow}
-                    >
+                    <Pressable onPress={() => setShowAddressSuggestions(true)} style={styles.selectRow}>
                       <TextInput
                         ref={addressInputRef}
                         value={addressText}
@@ -537,13 +346,12 @@ const onNext = async () => {
                         }}
                         style={[styles.inputPlain, { flex: 1 }]}
                         placeholder=""
-                        placeholderTextColor={colors.mutedText}
+                        placeholderTextColor={styles._muted.color as any}
                         onFocus={() => setShowAddressSuggestions(true)}
                       />
                       <Image source={ChevronDownIcon} style={styles.iconRight} />
                     </Pressable>
 
-                    {/* Dropdown (IMPORTANT: use Pressable overlay + keyboardShouldPersistTaps above) */}
                     {showAddressSuggestions && filteredAddressSuggestions.length > 0 && (
                       <View style={styles.dropdown}>
                         {filteredAddressSuggestions.map((item) => (
@@ -572,49 +380,41 @@ const onNext = async () => {
                     }}
                     style={styles.whiteBtn}
                   >
-                    <Text style={styles.whiteBtnText}>{t("addManual")}</Text>
+                    <Text style={styles.whiteBtnText}>{t("steps.addManual")}</Text>
                   </Pressable>
                 </>
               ) : (
                 <>
-                  <Text style={styles.label}>{t("streetOrBuilding")}</Text>
+                  <Text style={styles.label}>{t("steps.streetOrBuilding")}</Text>
                   <TextInput value={street} onChangeText={setStreet} style={styles.input} />
 
-                  <Text style={styles.label}>{t("cityTown")}</Text>
+                  <Text style={styles.label}>{t("steps.cityTown")}</Text>
                   <TextInput value={city} onChangeText={setCity} style={styles.input} />
 
                   <View style={styles.row2}>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.label}>{t("zip")}</Text>
-                      <TextInput
-                        value={zip}
-                        onChangeText={setZip}
-                        style={styles.input}
-                        keyboardType="number-pad"
-                      />
+                      <Text style={styles.label}>{t("steps.zip")}</Text>
+                      <TextInput value={zip} onChangeText={setZip} style={styles.input} keyboardType="number-pad" />
                     </View>
 
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.label}>{t("state")}</Text>
+                      <Text style={styles.label}>{t("steps.state")}</Text>
                       <TextInput value={stateRegion} onChangeText={setStateRegion} style={styles.input} />
                     </View>
                   </View>
 
-                  <Text style={styles.label}>{t("country")}</Text>
+                  <Text style={styles.label}>{t("steps.country")}</Text>
                   <Pressable onPress={() => setCountrySheet(true)} style={styles.selectRow}>
                     <Text style={[styles.selectText, !country && styles.selectPlaceholder]}>
-                      {country || t("select")}
+                      {country || t("steps.select")}
                     </Text>
                     <Image source={ChevronDownIcon} style={styles.iconRight} />
                   </Pressable>
 
-                  <View style={{ height: 16 }} />
+                  <View style={{ height: 10 }} />
 
-                  <Pressable
-                    onPress={() => setManualMode(false)}
-                    style={[styles.linkBtn, { alignSelf: "flex-start" }]}
-                  >
-                    <Text style={styles.linkBtnText}>← Back to search</Text>
+                  <Pressable onPress={() => setManualMode(false)} style={[styles.linkBtn, { alignSelf: "flex-start" }]}>
+                    <Text style={styles.linkBtnText}>{t("common.backToSearch")}</Text>
                   </Pressable>
                 </>
               )}
@@ -623,76 +423,62 @@ const onNext = async () => {
 
           {step === 3 && (
             <View>
-              <Text style={styles.h1}>{t("createPassword")}</Text>
-              <Text style={styles.sub}>{t("passwordSubtitle")}</Text>
+              <Text style={styles.h1}>{t("steps.createPassword")}</Text>
+              <Text style={styles.sub}>{t("steps.passwordSubtitle")}</Text>
 
-              <Text style={styles.label}>{t("password")}</Text>
+              <Text style={styles.label}>{t("steps.password")}</Text>
               <View style={styles.inputWithIcon}>
                 <TextInput
                   value={password}
                   onChangeText={setPassword}
                   style={styles.inputPlain}
                   secureTextEntry={!pwVisible}
-                  placeholder={t("password")}
-                  placeholderTextColor={colors.mutedText}
+                  placeholder={t("steps.password")}
+                  placeholderTextColor={styles._muted.color as any}
                 />
                 <Pressable onPress={() => setPwVisible((s) => !s)} hitSlop={12}>
                   <Image source={EyeIcon} style={styles.iconRight} />
                 </Pressable>
               </View>
 
-              <PasswordRulesView password={password} colors={colors} t={t} />
+              <PasswordRulesView password={password} t={t} />
 
-              <Text style={[styles.label, { marginTop: 14 }]}>{t("confirmPassword")}</Text>
+              <Text style={[styles.label, { marginTop: 14 }]}>{t("steps.confirmPassword")}</Text>
               <View style={styles.inputWithIcon}>
                 <TextInput
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   style={styles.inputPlain}
                   secureTextEntry={!cpwVisible}
-                  placeholder={t("confirmPassword")}
-                  placeholderTextColor={colors.mutedText}
+                  placeholder={t("steps.confirmPassword")}
+                  placeholderTextColor={styles._muted.color as any}
                 />
                 <Pressable onPress={() => setCpwVisible((s) => !s)} hitSlop={12}>
                   <Image source={EyeIcon} style={styles.iconRight} />
                 </Pressable>
               </View>
 
-              <RuleRow
-                ok={password.length > 0 && password === confirmPassword}
-                label={t("ruleMatch")}
-                colors={colors}
-              />
+              <RuleRow ok={password.length > 0 && password === confirmPassword} label={t("steps.ruleMatch")} />
             </View>
           )}
 
           {step === 4 && (
             <View style={styles.pinWrap}>
               <Image source={PinImage} style={styles.pinImg} resizeMode="contain" />
-              <Text style={styles.h1Center}>{t("setupPin")}</Text>
-              <Text style={styles.subCenter}>{t("setupPinSubtitle")}</Text>
+              <Text style={styles.h1Center}>{t("steps.setupPin")}</Text>
+              <Text style={styles.subCenter}>{t("steps.setupPinSubtitle")}</Text>
 
-              <PinInput
-                value={pin}
-                onChange={setPin}
-                refs={pinRefs}
-                colors={colors}
-              />
+              <PinInput value={pin} onChange={setPinDigits} refs={pinRefs} />
             </View>
           )}
 
           {step === 5 && (
             <View style={styles.pinWrap}>
               <Image source={PinImage} style={styles.pinImg} resizeMode="contain" />
-              <Text style={styles.h1Center}>{t("confirmPin")}</Text>
-              <Text style={styles.subCenter}>{t("confirmPinSubtitle")}</Text>
+              <Text style={styles.h1Center}>{t("steps.confirmPin")}</Text>
+              <Text style={styles.subCenter}>{t("steps.confirmPinSubtitle")}</Text>
 
-              <PinInput
-                value={pin2}
-                onChange={setPin2}
-                refs={pin2Refs}
-                colors={colors}
-              />
+              <PinInput value={pin2} onChange={setPin2Digits} refs={pin2Refs} />
 
               {!!pinError && <Text style={styles.errorText}>{pinError}</Text>}
             </View>
@@ -700,69 +486,52 @@ const onNext = async () => {
 
           {step === 6 && (
             <View style={styles.pinSuccessWrap}>
-                <Image source={PinSuccessIcon} style={styles.pinSuccessImg} resizeMode="contain" />
-
-                <Text style={styles.pinSuccessTitle}>{t("pinSuccessTitle")}</Text>
-                <Text style={styles.pinSuccessSub}>{t("pinSuccessSubtitle")}</Text>
+              <Image source={PinSuccessIcon} style={styles.pinSuccessImg} resizeMode="contain" />
+              <Text style={styles.pinSuccessTitle}>{t("steps.pinSuccessTitle")}</Text>
+              <Text style={styles.pinSuccessSub}>{t("steps.pinSuccessSubtitle")}</Text>
             </View>
-            )}
-
+          )}
 
           <View style={{ height: 110 }} />
         </ScrollView>
 
         {/* Bottom Next Button */}
         <View style={styles.bottomBar}>
-          <Pressable
-            disabled={!canNext}
-            onPress={onNext}
-            style={[
-              styles.nextBtn,
-              !canNext && styles.nextBtnDisabled,
-            ]}
-          >
-            {/* <Text style={[styles.nextBtnText, !canNext && styles.nextBtnTextDisabled]}>
-              {t("next")}
-            </Text> */}
+          <Pressable disabled={!canNext} onPress={onNext} style={[styles.nextBtn, !canNext && styles.nextBtnDisabled]}>
             <Text style={[styles.nextBtnText, !canNext && styles.nextBtnTextDisabled]}>
-                {step === 6 ? "Continue" : t("next")}
+              {step === 6 ? t("common.continue") : t("common.next")}
             </Text>
-
           </Pressable>
         </View>
 
-        {/* DOB Modal (simple) */}
+        {/* DOB Modal */}
         <Modal transparent visible={dobModal} animationType="fade" onRequestClose={() => setDobModal(false)}>
           <View style={styles.modalOverlay}>
             <View style={styles.sheetCard}>
-              <Text style={styles.sheetTitle}>{t("dob")}</Text>
-              <Text style={styles.sheetHint}>Enter date like: Jul 13, 1996</Text>
+              <Text style={styles.sheetTitle}>{t("steps.dob")}</Text>
+              <Text style={styles.sheetHint}>{t("steps.dobHint")}</Text>
 
               <TextInput
                 value={dob}
                 onChangeText={setDob}
                 style={styles.sheetInput}
-                placeholder="Jul 13, 1996"
-                placeholderTextColor={colors.mutedText}
+                placeholder={t("steps.dobPlaceholder")}
+                placeholderTextColor={styles._muted.color as any}
               />
 
               <Pressable onPress={() => setDobModal(false)} style={styles.whiteBtn}>
-                <Text style={styles.whiteBtnText}>Done</Text>
+                <Text style={styles.whiteBtnText}>{t("steps.done")}</Text>
               </Pressable>
             </View>
           </View>
         </Modal>
 
-        {/* Nationality Modal (simple list) */}
-        <Modal
-          transparent
-          visible={nationalityModal}
-          animationType="fade"
-          onRequestClose={() => setNationalityModal(false)}
-        >
+        {/* Nationality Modal */}
+        <Modal transparent visible={nationalityModal} animationType="fade" onRequestClose={() => setNationalityModal(false)}>
           <View style={styles.modalOverlay}>
             <View style={styles.sheetCard}>
-              <Text style={styles.sheetTitle}>{t("nationality")}</Text>
+              <Text style={styles.sheetTitle}>{t("steps.nationality")}</Text>
+
               <FlatList
                 data={COUNTRIES}
                 keyExtractor={(x) => x}
@@ -782,30 +551,25 @@ const onNext = async () => {
               />
 
               <Pressable onPress={() => setNationalityModal(false)} style={[styles.whiteBtn, { marginTop: 12 }]}>
-                <Text style={styles.whiteBtnText}>Close</Text>
+                <Text style={styles.whiteBtnText}>{t("common.close")}</Text>
               </Pressable>
             </View>
           </View>
         </Modal>
 
         {/* Country Bottom Sheet */}
-        <Modal
-          transparent
-          visible={countrySheet}
-          animationType="slide"
-          onRequestClose={() => setCountrySheet(false)}
-        >
+        <Modal transparent visible={countrySheet} animationType="slide" onRequestClose={() => setCountrySheet(false)}>
           <View style={styles.sheetOverlay}>
             <View style={styles.bottomSheet}>
               <View style={styles.sheetHandle} />
-              <Text style={styles.sheetTitle}>{t("selectCountry")}</Text>
+              <Text style={styles.sheetTitle}>{t("steps.selectCountry")}</Text>
 
               <View style={styles.searchWrap}>
                 <TextInput
                   value={countryQuery}
                   onChangeText={setCountryQuery}
-                  placeholder={t("search")}
-                  placeholderTextColor={colors.mutedText}
+                  placeholder={t("common.search")}
+                  placeholderTextColor={styles._muted.color as any}
                   style={styles.searchInput}
                 />
               </View>
@@ -838,9 +602,7 @@ const onNext = async () => {
   );
 }
 
-// -----------------------------------------------------------------------------
-// Small components/helpers
-// -----------------------------------------------------------------------------
+// helpers
 function passwordRules(pw: string) {
   return {
     min8: pw.length >= 8,
@@ -851,42 +613,24 @@ function passwordRules(pw: string) {
   };
 }
 
-function RuleRow({
-  ok,
-  label,
-  colors,
-}: {
-  ok: boolean;
-  label: string;
-  colors: ReturnType<typeof useAppColors>;
-}) {
+function RuleRow({ ok, label }: { ok: boolean; label: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 }}>
-      <Text style={{ color: ok ? colors.primaryText : colors.secondaryText, fontSize: 13 }}>
-        {ok ? "✓" : "•"}
-      </Text>
-      <Text style={{ color: colors.secondaryText, fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 13 }}>{ok ? "✓" : "•"}</Text>
+      <Text style={{ color: "rgba(255,255,255,0.62)", fontSize: 13 }}>{label}</Text>
     </View>
   );
 }
 
-function PasswordRulesView({
-  password,
-  colors,
-  t,
-}: {
-  password: string;
-  colors: ReturnType<typeof useAppColors>;
-  t: (k: any) => string;
-}) {
+function PasswordRulesView({ password, t }: { password: string; t: (k: string) => string }) {
   const r = passwordRules(password);
   return (
     <View style={{ marginTop: 10 }}>
-      <RuleRow ok={r.min8} label={t("ruleMin8")} colors={colors} />
-      <RuleRow ok={r.upper} label={t("ruleUpper")} colors={colors} />
-      <RuleRow ok={r.lower} label={t("ruleLower")} colors={colors} />
-      <RuleRow ok={r.number} label={t("ruleNumber")} colors={colors} />
-      <RuleRow ok={r.special} label={t("ruleSpecial")} colors={colors} />
+      <RuleRow ok={r.min8} label={t("steps.ruleMin8")} />
+      <RuleRow ok={r.upper} label={t("steps.ruleUpper")} />
+      <RuleRow ok={r.lower} label={t("steps.ruleLower")} />
+      <RuleRow ok={r.number} label={t("steps.ruleNumber")} />
+      <RuleRow ok={r.special} label={t("steps.ruleSpecial")} />
     </View>
   );
 }
@@ -895,12 +639,10 @@ function PinInput({
   value,
   onChange,
   refs,
-  colors,
 }: {
   value: string[];
-  onChange: (v: string[]) => void;
+  onChange: React.Dispatch<React.SetStateAction<string[]>>;
   refs: React.MutableRefObject<Array<TextInput | null>>;
-  colors: ReturnType<typeof useAppColors>;
 }) {
   const focusIndex = (i: number) => refs.current[i]?.focus?.();
 
@@ -911,7 +653,6 @@ function PinInput({
       next[i] = digit;
       return next;
     });
-
     if (digit && i < 3) focusIndex(i + 1);
   };
 
@@ -947,9 +688,9 @@ function PinInput({
           key={i}
           ref={(r) => (refs.current[i] = r)}
           value={d}
-          onChangeText={(t) => {
-            if (t.length > 1) handlePaste(t);
-            else setDigit(i, t);
+          onChangeText={(txt) => {
+            if (txt.length > 1) handlePaste(txt);
+            else setDigit(i, txt);
           }}
           onKeyPress={({ nativeEvent }) => handleKeyPress(i, nativeEvent.key)}
           keyboardType="number-pad"
@@ -958,10 +699,10 @@ function PinInput({
             width: 58,
             height: 58,
             borderRadius: 10,
-            backgroundColor: colors.inputBg,
+            backgroundColor: "rgba(255,255,255,0.06)",
             borderWidth: 1,
-            borderColor: colors.inputBorder,
-            color: colors.primaryText,
+            borderColor: "rgba(255,255,255,0.12)",
+            color: "#fff",
             fontSize: 22,
             fontWeight: "600",
             textAlign: "center",
@@ -972,50 +713,44 @@ function PinInput({
   );
 }
 
-// -----------------------------------------------------------------------------
-// Styles
-// -----------------------------------------------------------------------------
-function makeStyles(colors: ReturnType<typeof useAppColors>) {
+function makeStyles(colors: any) {
+  const bg = colors?.bg ?? "#0B0B0B";
+  const card = colors?.card ?? "rgba(18,18,18,0.96)";
+  const divider = colors?.divider ?? "rgba(255,255,255,0.08)";
+  const primaryText = colors?.primaryTxt ?? "#FFFFFF";
+  const secondaryText = colors?.secondaryTxt ?? "rgba(255,255,255,0.62)";
+  const mutedText = colors?.mutedTxt ?? "rgba(255,255,255,0.45)";
+
+  const inputBg = colors?.inputBg ?? "rgba(255,255,255,0.06)";
+  const inputBorder = colors?.inputBorder ?? "rgba(255,255,255,0.12)";
+
+  const buttonBg = colors?.buttonBg ?? "rgba(255,255,255,0.95)";
+  const buttonText = colors?.buttonText ?? "#0B0B0B";
+  const buttonDisabledBg = colors?.buttonDisabledBg ?? "rgba(255,255,255,0.18)";
+  const buttonDisabledText = colors?.buttonDisabledText ?? "rgba(255,255,255,0.55)";
+
+  const error = colors?.error ?? "#FF4D4D";
+
   return StyleSheet.create({
-    safe: { flex: 1, backgroundColor: colors.bg, paddingTop: 22, paddingBottom: 22 },
+    safe: { flex: 1, backgroundColor: bg, paddingTop: 22, paddingBottom: 22 },
     container: { flex: 1 },
 
-    header: {
-      paddingHorizontal: 18,
-      paddingTop: 10,
-    },
+    header: { paddingHorizontal: 18, paddingTop: 10 },
     backBtn: { width: 44, height: 44, justifyContent: "center" },
-    backIcon: { width: 22, height: 22, tintColor: colors.primaryText },
+    backIcon: { width: 22, height: 22, tintColor: primaryText },
 
-    progressTrack: {
-      height: 2,
-      backgroundColor: colors.divider,
-      borderRadius: 10,
-      marginTop: 10,
-    },
-    progressFill: {
-      height: 2,
-      backgroundColor: colors.primaryText,
-      borderRadius: 10,
-    },
+    progressTrack: { height: 2, backgroundColor: divider, borderRadius: 10, marginTop: 10 },
+    progressFill: { height: 2, backgroundColor: primaryText, borderRadius: 10 },
 
     scroll: { flex: 1 },
-    scrollContent: {
-      paddingHorizontal: 18,
-      paddingTop: 20,
-    },
+    scrollContent: { paddingHorizontal: 18, paddingTop: 20 },
 
-    h1: { color: colors.primaryText, fontSize: 26, fontWeight: "700" },
-    sub: {
-      color: colors.secondaryText,
-      fontSize: 14,
-      lineHeight: 20,
-      marginTop: 8,
-    },
+    h1: { color: primaryText, fontSize: 26, fontWeight: "700" },
+    sub: { color: secondaryText, fontSize: 14, lineHeight: 20, marginTop: 8 },
 
-    h1Center: { color: colors.primaryText, fontSize: 24, fontWeight: "700", marginTop: 10 },
+    h1Center: { color: primaryText, fontSize: 24, fontWeight: "700", marginTop: 10, textAlign: "center" },
     subCenter: {
-      color: colors.secondaryText,
+      color: secondaryText,
       fontSize: 13.5,
       lineHeight: 18,
       marginTop: 8,
@@ -1023,36 +758,26 @@ function makeStyles(colors: ReturnType<typeof useAppColors>) {
       maxWidth: 320,
     },
 
-    label: {
-      color: colors.secondaryText,
-      fontSize: 14,
-      marginTop: 16,
-      marginBottom: 8,
-    },
+    label: { color: secondaryText, fontSize: 14, marginTop: 16, marginBottom: 8 },
 
     input: {
       height: 48,
       borderRadius: 10,
-      backgroundColor: colors.inputBg,
+      backgroundColor: inputBg,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       paddingHorizontal: 14,
-      color: colors.primaryText,
+      color: primaryText,
       fontSize: 16,
     },
-    inputPlain: {
-      color: colors.primaryText,
-      fontSize: 16,
-      paddingHorizontal: 14,
-      height: 48,
-    },
+    inputPlain: { color: primaryText, fontSize: 16, paddingHorizontal: 14, height: 48 },
 
     inputWithIcon: {
       height: 48,
       borderRadius: 10,
-      backgroundColor: colors.inputBg,
+      backgroundColor: inputBg,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       paddingRight: 12,
       flexDirection: "row",
       alignItems: "center",
@@ -1061,49 +786,43 @@ function makeStyles(colors: ReturnType<typeof useAppColors>) {
     selectRow: {
       height: 48,
       borderRadius: 10,
-      backgroundColor: colors.inputBg,
+      backgroundColor: inputBg,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       paddingHorizontal: 14,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-between",
     },
-    selectText: { color: colors.primaryText, fontSize: 16 },
-    selectPlaceholder: { color: colors.mutedText },
+    selectText: { color: primaryText, fontSize: 16 },
+    selectPlaceholder: { color: mutedText },
 
-    iconRight: { width: 18, height: 18, tintColor: colors.secondaryText },
+    iconRight: { width: 18, height: 18, tintColor: secondaryText },
 
     twoCol: { flexDirection: "row", gap: 12, marginTop: 14 },
     choiceCard: {
       flex: 1,
       height: 52,
       borderRadius: 10,
-      backgroundColor: colors.inputBg,
+      backgroundColor: inputBg,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       paddingHorizontal: 14,
       flexDirection: "row",
       alignItems: "center",
       gap: 10,
     },
     choiceCardOn: { borderColor: "rgba(255,255,255,0.35)" },
-    radio: {
-      width: 18,
-      height: 18,
-      borderRadius: 9,
-      borderWidth: 2,
-      borderColor: colors.secondaryText,
-    },
-    radioOn: { borderColor: colors.primaryText },
-    choiceText: { color: colors.primaryText, fontSize: 15 },
+    radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: secondaryText },
+    radioOn: { borderColor: primaryText },
+    choiceText: { color: primaryText, fontSize: 15 },
 
     infoCard: {
       marginTop: 18,
       borderRadius: 10,
       backgroundColor: "rgba(255,255,255,0.05)",
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       padding: 12,
       flexDirection: "row",
       gap: 10,
@@ -1113,16 +832,16 @@ function makeStyles(colors: ReturnType<typeof useAppColors>) {
       height: 18,
       borderRadius: 9,
       textAlign: "center",
-      color: colors.primaryText,
+      color: primaryText,
       borderWidth: 1,
-      borderColor: colors.secondaryText,
+      borderColor: secondaryText,
       overflow: "hidden",
       fontSize: 12,
       fontWeight: "700",
       lineHeight: 18,
       marginTop: 2,
     },
-    infoText: { flex: 1, color: colors.secondaryText, fontSize: 12.5, lineHeight: 18 },
+    infoText: { flex: 1, color: secondaryText, fontSize: 12.5, lineHeight: 18 },
 
     dropdown: {
       position: "absolute",
@@ -1130,33 +849,27 @@ function makeStyles(colors: ReturnType<typeof useAppColors>) {
       left: 0,
       right: 0,
       borderRadius: 12,
-      backgroundColor: colors.card,
+      backgroundColor: card,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       overflow: "hidden",
       zIndex: 50,
     },
     dropdownRow: { paddingHorizontal: 14, paddingVertical: 12 },
-    dropdownText: { color: colors.secondaryText, fontSize: 14.5 },
+    dropdownText: { color: secondaryText, fontSize: 14.5 },
 
-    whiteBtn: {
-      height: 54,
-      borderRadius: 10,
-      backgroundColor: colors.buttonBg,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    whiteBtnText: { color: colors.buttonText, fontSize: 16, fontWeight: "700" },
+    whiteBtn: { height: 54, borderRadius: 10, backgroundColor: buttonBg, alignItems: "center", justifyContent: "center" },
+    whiteBtnText: { color: buttonText, fontSize: 16, fontWeight: "700" },
 
     linkBtn: { paddingVertical: 10 },
-    linkBtnText: { color: colors.secondaryText, textDecorationLine: "underline" },
+    linkBtnText: { color: secondaryText, textDecorationLine: "underline" },
 
     row2: { flexDirection: "row", gap: 12 },
 
     pinWrap: { alignItems: "center", paddingTop: 28 },
     pinImg: { width: 130, height: 130 },
 
-    errorText: { marginTop: 14, color: colors.error, fontSize: 13, textAlign: "center" },
+    errorText: { marginTop: 14, color: error, fontSize: 13, textAlign: "center" },
 
     bottomBar: {
       position: "absolute",
@@ -1168,19 +881,13 @@ function makeStyles(colors: ReturnType<typeof useAppColors>) {
       paddingBottom: 16,
       backgroundColor: "rgba(10,10,10,0.92)",
       borderTopWidth: 1,
-      borderTopColor: colors.divider,
+      borderTopColor: divider,
     },
 
-    nextBtn: {
-      height: 54,
-      borderRadius: 10,
-      backgroundColor: colors.buttonBg,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    nextBtnDisabled: { backgroundColor: colors.buttonDisabledBg },
-    nextBtnText: { color: colors.buttonText, fontSize: 16, fontWeight: "700" },
-    nextBtnTextDisabled: { color: colors.buttonDisabledText },
+    nextBtn: { height: 54, borderRadius: 10, backgroundColor: buttonBg, alignItems: "center", justifyContent: "center" },
+    nextBtnDisabled: { backgroundColor: buttonDisabledBg },
+    nextBtnText: { color: buttonText, fontSize: 16, fontWeight: "700" },
+    nextBtnTextDisabled: { color: buttonDisabledText },
 
     modalOverlay: {
       flex: 1,
@@ -1192,41 +899,41 @@ function makeStyles(colors: ReturnType<typeof useAppColors>) {
     sheetCard: {
       width: "100%",
       maxWidth: 520,
-      backgroundColor: colors.card,
+      backgroundColor: card,
       borderRadius: 16,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       padding: 16,
     },
-    sheetTitle: { color: colors.primaryText, fontSize: 20, fontWeight: "700" },
-    sheetHint: { color: colors.secondaryText, marginTop: 8, marginBottom: 10 },
+    sheetTitle: { color: primaryText, fontSize: 20, fontWeight: "700" },
+    sheetHint: { color: secondaryText, marginTop: 8, marginBottom: 10 },
 
     sheetInput: {
       height: 48,
       borderRadius: 10,
-      backgroundColor: colors.inputBg,
+      backgroundColor: inputBg,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       paddingHorizontal: 14,
-      color: colors.primaryText,
+      color: primaryText,
       fontSize: 16,
       marginBottom: 12,
     },
 
     sheetRow: { paddingVertical: 14 },
-    sheetRowText: { color: colors.primaryText, fontSize: 15 },
-    sheetSep: { height: 1, backgroundColor: colors.divider },
+    sheetRowText: { color: primaryText, fontSize: 15 },
+    sheetSep: { height: 1, backgroundColor: divider },
 
     sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" },
     bottomSheet: {
-      backgroundColor: colors.card,
+      backgroundColor: card,
       borderTopLeftRadius: 18,
       borderTopRightRadius: 18,
       paddingHorizontal: 16,
       paddingTop: 10,
       paddingBottom: 18,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
     },
     sheetHandle: {
       alignSelf: "center",
@@ -1237,39 +944,24 @@ function makeStyles(colors: ReturnType<typeof useAppColors>) {
       marginBottom: 10,
     },
     searchWrap: {
-      backgroundColor: colors.inputBg,
+      backgroundColor: inputBg,
       borderRadius: 10,
       borderWidth: 1,
-      borderColor: colors.inputBorder,
+      borderColor: inputBorder,
       paddingHorizontal: 12,
       height: 44,
       justifyContent: "center",
       marginTop: 12,
       marginBottom: 10,
     },
-    searchInput: { color: colors.primaryText, fontSize: 15 },
-    pinSuccessWrap: {
-    flex: 1,
-    alignItems: "center",
-    paddingTop: 60,
-    },
-    pinSuccessImg: {
-    width: 180,
-    height: 180,
-    marginBottom: 24,
-    },
-    pinSuccessTitle: {
-    color: colors.primaryText,
-    fontSize: 28,
-    fontWeight: "700",
-    textAlign: "center",
-    },
-    pinSuccessSub: {
-    marginTop: 10,
-    color: colors.secondaryText,
-    fontSize: 14,
-    textAlign: "center",
-    },
+    searchInput: { color: primaryText, fontSize: 15 },
 
+    pinSuccessWrap: { flex: 1, alignItems: "center", paddingTop: 60 },
+    pinSuccessImg: { width: 180, height: 180, marginBottom: 24 },
+    pinSuccessTitle: { color: primaryText, fontSize: 28, fontWeight: "700", textAlign: "center" },
+    pinSuccessSub: { marginTop: 10, color: secondaryText, fontSize: 14, textAlign: "center" },
+
+    // used for placeholderTextColor extraction
+    _muted: { color: mutedText },
   });
 }

@@ -8,67 +8,78 @@ import {
   SafeAreaView,
   Image,
 } from "react-native";
+import { useI18n } from "../../../app/providers/I18nProvider";
+import { useTheme } from "../../shared/theme/ThemeProvider";
 
 type Txn = {
   id: string;
-  title: string;
-  subtitle: string;
+  titleKey: string;
+  subtitleKey: string;
   amount: string;
-  time: string;
+  timeKey: string;
   positive?: boolean;
 };
 
+const AxysLogo = require("../../../../assets/images/logo.png");
+
 export default function DashboardScreen() {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+
   const transactions: Txn[] = useMemo(
     () => [
       {
         id: "1",
-        title: "Apple",
-        subtitle: "Card Purchase",
+        titleKey: "txn.apple",
+        subtitleKey: "txn.cardPurchase",
         amount: "- $129.99",
-        time: "Today • 11:20",
+        timeKey: "txn.time.today1120",
       },
       {
         id: "2",
-        title: "Salary",
-        subtitle: "Incoming Transfer",
+        titleKey: "txn.salary",
+        subtitleKey: "txn.incomingTransfer",
         amount: "+ $8,500.00",
-        time: "Yesterday • 09:02",
+        timeKey: "txn.time.yesterday0902",
         positive: true,
       },
       {
         id: "3",
-        title: "Netflix",
-        subtitle: "Subscription",
+        titleKey: "txn.netflix",
+        subtitleKey: "txn.subscription",
         amount: "- $15.99",
-        time: "Jan 31 • 21:15",
+        timeKey: "txn.time.jan31",
       },
       {
         id: "4",
-        title: "ATM Cash",
-        subtitle: "Withdrawal",
+        titleKey: "txn.atmCash",
+        subtitleKey: "txn.withdrawal",
         amount: "- $200.00",
-        time: "Jan 30 • 17:45",
+        timeKey: "txn.time.jan30",
       },
     ],
     []
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.root}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#000" }]}>
+      <View style={[styles.root, { backgroundColor: colors.bg ?? "#000" }]}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
           <View style={styles.header}>
-            <Pressable style={styles.iconBtn} onPress={() => {}}>
-            </Pressable>
+            {/* <Pressable style={styles.iconBtn} onPress={() => {}} /> */}
+              <View style={styles.iconBtn}></View>
 
-            <View style={{ alignItems: "center" }}>
-              <Text style={styles.headerTitle}>Physical Card</Text>
-              <Text style={styles.headerSub}>••••4889</Text>
+            <View style={styles.headerCenter}>
+              <Text style={[styles.headerTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+                {t("dashboard.headerTitle")}
+              </Text>
+              <Text style={[styles.headerSub, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+                {t("dashboard.headerMasked")}
+              </Text>
             </View>
 
             <View style={{ width: 44 }} />
@@ -78,17 +89,11 @@ export default function DashboardScreen() {
           <View style={styles.cardWrap}>
             <View style={styles.card}>
               <View style={styles.chip} />
-              <View>
-                <Image
-                        source={require("../../../../assets/images/logo.png")}
-                        style={styles.cardLogo}
-                        resizeMode="contain"
-                      />
-              
-              </View>
+
+              <Image source={AxysLogo} style={styles.cardLogo} resizeMode="contain" />
 
               <Pressable style={styles.pillBtn} onPress={() => {}}>
-                <Text style={styles.pillBtnText}>See card details</Text>
+                <Text style={styles.pillBtnText}>{t("dashboard.seeCardDetails")}</Text>
               </Pressable>
             </View>
           </View>
@@ -96,53 +101,65 @@ export default function DashboardScreen() {
           {/* Balance Card */}
           <View style={styles.balanceCard}>
             <View style={styles.balanceTopRow}>
-              <Text style={styles.balanceTitle}>Black Pearl</Text>
+              <Text style={[styles.balanceTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+                {t("dashboard.accountName")}
+              </Text>
 
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>Active</Text>
+                <Text style={styles.badgeText}>{t("dashboard.badgeActive")}</Text>
               </View>
             </View>
 
-            <Text style={styles.balanceLabel}>Balance</Text>
-            <Text style={styles.balanceValue}>$200,000 USD</Text>
+            <Text style={[styles.balanceLabel, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+              {t("dashboard.balanceLabel")}
+            </Text>
+            <Text style={[styles.balanceValue, { color: colors.primaryTxt ?? "#fff" }]}>
+              {t("dashboard.balanceValue")}
+            </Text>
           </View>
 
           {/* Deposit button */}
           <Pressable style={styles.primaryBtn} onPress={() => {}}>
-            <Text style={styles.primaryBtnText}>Deposit</Text>
+            <Text style={styles.primaryBtnText}>{t("dashboard.deposit")}</Text>
             <Text style={styles.primaryBtnIcon}>↑</Text>
           </Pressable>
 
           {/* Transactions header */}
           <View style={styles.sectionHeaderRow}>
-            <Text style={styles.sectionTitle}>Transactions</Text>
+            <Text style={[styles.sectionTitle, { color: colors.primaryTxt ?? "rgba(255,255,255,0.92)" }]}>
+              {t("dashboard.transactions")}
+            </Text>
             <Pressable style={styles.iconBtn} onPress={() => {}}>
-              <Text style={styles.iconBtnText}>⌕</Text>
+              <Text style={[styles.iconBtnText, { color: colors.primaryTxt ?? "#fff" }]}>⌕</Text>
             </Pressable>
           </View>
 
           {/* Filters row */}
           <View style={styles.filtersRow}>
             <Pressable style={styles.filterChip} onPress={() => {}}>
-              <Text style={styles.filterChipText}>Filter</Text>
+              <Text style={styles.filterChipText}>{t("dashboard.filter")}</Text>
               <Text style={styles.filterChipArrow}>⌄</Text>
             </Pressable>
 
             <Pressable style={styles.filterChip} onPress={() => {}}>
-              <Text style={styles.filterChipText}>Select date</Text>
+              <Text style={styles.filterChipText}>{t("dashboard.selectDate")}</Text>
               <Text style={styles.filterChipArrow}>⌄</Text>
             </Pressable>
           </View>
 
           {/* Transactions list */}
           <View style={styles.txnList}>
-            {transactions.map((t) => (
-              <View key={t.id} style={styles.txnItem}>
+            {transactions.map((tx) => (
+              <View key={tx.id} style={styles.txnItem}>
                 <View style={styles.txnLeft}>
                   <View style={styles.txnIcon} />
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.txnTitle}>{t.title}</Text>
-                    <Text style={styles.txnSub}>{t.subtitle}</Text>
+                    <Text style={[styles.txnTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+                      {t(tx.titleKey)}
+                    </Text>
+                    <Text style={[styles.txnSub, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+                      {t(tx.subtitleKey)}
+                    </Text>
                   </View>
                 </View>
 
@@ -150,12 +167,14 @@ export default function DashboardScreen() {
                   <Text
                     style={[
                       styles.txnAmount,
-                      t.positive ? styles.txnAmountPos : styles.txnAmountNeg,
+                      tx.positive ? styles.txnAmountPos : styles.txnAmountNeg,
                     ]}
                   >
-                    {t.amount}
+                    {tx.amount}
                   </Text>
-                  <Text style={styles.txnTime}>{t.time}</Text>
+                  <Text style={[styles.txnTime, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.45)" }]}>
+                    {t(tx.timeKey)}
+                  </Text>
                 </View>
               </View>
             ))}
@@ -169,14 +188,10 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#000" },
-  root: { flex: 1, backgroundColor: "#000" },
+  safe: { flex: 1 },
+  root: { flex: 1 },
 
-  content: {
-    paddingHorizontal: 18,
-    paddingTop: 10,
-    paddingBottom: 30,
-  },
+  content: { paddingHorizontal: 18, paddingTop: 10, paddingBottom: 30 },
 
   header: {
     flexDirection: "row",
@@ -184,8 +199,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 6,
   },
-  headerTitle: { color: "#fff", fontSize: 18, fontWeight: "600" },
-  headerSub: { color: "rgba(255,255,255,0.55)", marginTop: 4 },
+  headerCenter: { alignItems: "center" },
+  headerTitle: { fontSize: 18, fontWeight: "600" },
+  headerSub: { marginTop: 4 },
 
   iconBtn: {
     width: 44,
@@ -193,9 +209,8 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 1,
   },
-  iconBtnText: { color: "#fff", fontSize: 18, fontWeight: "700" },
+  iconBtnText: { fontSize: 18, fontWeight: "700" },
 
   cardWrap: { marginTop: 16, alignItems: "center" },
   card: {
@@ -223,10 +238,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.35)",
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
-    alignItems: "center",
-    justifyContent: "center",
   },
-  cardLogoText: { color: "#fff", fontSize: 28, fontWeight: "800" },
 
   pillBtn: {
     alignSelf: "center",
@@ -239,17 +251,6 @@ const styles = StyleSheet.create({
   },
   pillBtnText: { color: "rgba(255,255,255,0.85)", fontWeight: "600" },
 
-  cardPeek: {
-    position: "absolute",
-    top: 28,
-    width: 54,
-    height: 124,
-    borderRadius: 16,
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-  },
-
   balanceCard: {
     marginTop: 16,
     borderRadius: 22,
@@ -258,12 +259,9 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
     padding: 16,
   },
-  balanceTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  balanceTitle: { color: "#fff", fontSize: 26, fontWeight: "700" },
+  balanceTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  balanceTitle: { fontSize: 26, fontWeight: "700" },
+
   badge: {
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -274,8 +272,8 @@ const styles = StyleSheet.create({
   },
   badgeText: { color: "rgba(255, 211, 105, 0.95)", fontWeight: "700" },
 
-  balanceLabel: { color: "rgba(255,255,255,0.55)", marginTop: 12 },
-  balanceValue: { color: "#fff", fontSize: 34, fontWeight: "800", marginTop: 6 },
+  balanceLabel: { marginTop: 12 },
+  balanceValue: { fontSize: 34, fontWeight: "800", marginTop: 6 },
 
   primaryBtn: {
     marginTop: 14,
@@ -296,11 +294,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  sectionTitle: {
-    color: "rgba(255,255,255,0.92)",
-    fontSize: 28,
-    fontWeight: "700",
-  },
+  sectionTitle: { fontSize: 28, fontWeight: "700" },
 
   filtersRow: {
     marginTop: 10,
@@ -349,10 +343,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.08)",
   },
-  txnTitle: { color: "#fff", fontWeight: "700", fontSize: 15 },
-  txnSub: { color: "rgba(255,255,255,0.55)", marginTop: 3, fontSize: 12 },
+  txnTitle: { fontWeight: "700", fontSize: 15 },
+  txnSub: { marginTop: 3, fontSize: 12 },
   txnAmount: { fontWeight: "800", fontSize: 14 },
   txnAmountNeg: { color: "rgba(255,255,255,0.92)" },
   txnAmountPos: { color: "rgba(120, 255, 170, 0.95)" },
-  txnTime: { color: "rgba(255,255,255,0.45)", marginTop: 4, fontSize: 12 },
+  txnTime: { marginTop: 4, fontSize: 12 },
 });
