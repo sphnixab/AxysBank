@@ -5,6 +5,8 @@ import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
 import { setPin as setPinInStore } from "../../../lib/pin";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
+import { Calendar } from "react-native-calendars";
+
 
 import {
   FlatList,
@@ -56,9 +58,20 @@ const TOTAL_STEPS = 7;
 
 type RouteParams = { email?: string };
 
+
+
+
 export default function SignUpStepsScreen() {
   const { t } = useI18n();
   const { colors } = useTheme();
+
+const [nationalityQuery, setNationalityQuery] = useState("");
+
+const filteredNationalities = useMemo(() => {
+  const q = nationalityQuery.trim().toLowerCase();
+  if (!q) return COUNTRIES;
+  return COUNTRIES.filter((c) => c.toLowerCase().includes(q));
+}, [nationalityQuery]);
 
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -73,11 +86,25 @@ export default function SignUpStepsScreen() {
   const [firstName, setFirstName] = useState("John");
   const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("Doe");
-  const [dob, setDob] = useState<string>("");
-  const [nationality, setNationality] = useState<string>("");
+  const [dob, setDob] = useState<string>(""); // final value (display)
+  const [dobIso, setDobIso] = useState<string>(""); // final ISO: YYYY-MM-DD
 
   const [dobModal, setDobModal] = useState(false);
+  const [dobDraftIso, setDobDraftIso] = useState<string>(""); // temporary selection
+
+
+  const [nationality, setNationality] = useState<string>("");
+
   const [nationalityModal, setNationalityModal] = useState(false);
+
+  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function formatDob(iso: string) {
+  if (!iso) return "";
+  const [y, m, d] = iso.split("-").map(Number);
+  return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
+}
+
 
   // Step 1 (PEP)
   const [pep, setPep] = useState<null | "yes" | "no">(null);
@@ -191,6 +218,7 @@ export default function SignUpStepsScreen() {
     if (step === 6) {
       const pinString = pin.join("");
       const ok = await setPinInStore(pinString);
+      console.log("Set PIN result:", ok);
       if (ok) navigation.replace("SetupBiometrics");
       else navigation.replace("SetupBiometrics"); // keep your flow; optionally show an error screen later
       return;
@@ -270,7 +298,7 @@ export default function SignUpStepsScreen() {
               />
 
               <Text style={styles.label}>{t("steps.dob")}</Text>
-              <Pressable onPress={() => setDobModal(true)} style={styles.selectRow}>
+              <Pressable onPress={() => {setDobDraftIso(dobIso || ""); setDobModal(true); }}style={styles.selectRow}>
                 <Text style={[styles.selectText, !dob && styles.selectPlaceholder]}>
                   {dob || t("steps.select")}
                 </Text>
@@ -505,57 +533,156 @@ export default function SignUpStepsScreen() {
         </View>
 
         {/* DOB Modal */}
-        <Modal transparent visible={dobModal} animationType="fade" onRequestClose={() => setDobModal(false)}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.sheetCard}>
-              <Text style={styles.sheetTitle}>{t("steps.dob")}</Text>
-              <Text style={styles.sheetHint}>{t("steps.dobHint")}</Text>
+      <Modal
+        transparent
+        visible={dobModal}
+        animationType="slide"
+        onRequestClose={() => setDobModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.dobSheet}>
+            <View style={styles.dobHandle} />
 
-              <TextInput
-                value={dob}
-                onChangeText={setDob}
-                style={styles.sheetInput}
-                placeholder={t("steps.dobPlaceholder")}
-                placeholderTextColor={styles._muted.color as any}
-              />
+            <Text style={styles.dobTitle}>Select Date</Text>
 
-              <Pressable onPress={() => setDobModal(false)} style={styles.whiteBtn}>
-                <Text style={styles.whiteBtnText}>{t("steps.done")}</Text>
+            <View style={styles.dobRow}>
+              <Text style={styles.dobLabel}>Date of Birth</Text>
+              <View style={styles.dobPill}>
+                <Text style={styles.dobPillText}>
+                  {dobDraftIso ? formatDob(dobDraftIso) : "—"}
+                </Text>
+              </View>
+            </View>
+
+            <Calendar
+              current={dobDraftIso || undefined}
+              onDayPress={(day) => setDobDraftIso(day.dateString)}
+              markedDates={
+                dobDraftIso
+                  ? {
+                      [dobDraftIso]: {
+                        selected: true,
+                        selectedColor: "#FFFFFF",
+                        selectedTextColor: "#0B0B0B",
+                      },
+                    }
+                  : undefined
+              }
+              theme={{
+                backgroundColor: "transparent",
+                calendarBackground: "transparent",
+
+                monthTextColor: "rgba(255,255,255,0.92)",
+                textMonthFontWeight: "600",
+                textMonthFontSize: 16,
+
+                dayTextColor: "rgba(255,255,255,0.90)",
+                textDisabledColor: "rgba(255,255,255,0.25)",
+
+                todayTextColor: "rgba(255,255,255,0.90)",
+
+                arrowColor: "rgba(255,255,255,0.90)",
+                textSectionTitleColor: "rgba(255,255,255,0.45)",
+
+                textDayFontSize: 16,
+                textDayHeaderFontSize: 13,
+              }}
+              style={{ marginTop: 6 }}
+            />
+
+            <View style={styles.dobActions}>
+              <Pressable
+                onPress={() => setDobDraftIso("")}
+                style={({ pressed }) => [
+                  styles.dobBtnGhost,
+                  pressed && { opacity: 0.9 },
+                ]}
+              >
+                <Text style={styles.dobBtnGhostText}>Clear</Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => {
+                  // Apply
+                  setDobIso(dobDraftIso);
+                  setDob(dobDraftIso ? formatDob(dobDraftIso) : "");
+                  setDobModal(false);
+                }}
+                style={({ pressed }) => [
+                  styles.dobBtnPrimary,
+                  pressed && { opacity: 0.9 },
+                ]}
+              >
+                <Text style={styles.dobBtnPrimaryText}>Apply</Text>
               </Pressable>
             </View>
           </View>
-        </Modal>
+        </View>
+      </Modal>
+
 
         {/* Nationality Modal */}
-        <Modal transparent visible={nationalityModal} animationType="fade" onRequestClose={() => setNationalityModal(false)}>
-          <View style={styles.modalOverlay}>
-            <View style={styles.sheetCard}>
-              <Text style={styles.sheetTitle}>{t("steps.nationality")}</Text>
+      <Modal
+        transparent
+        visible={nationalityModal}
+        animationType="slide"
+        onRequestClose={() => setNationalityModal(false)}
+      >
+        <View style={styles.sheetOverlay}>
+          <View style={styles.bottomSheet}>
+            <View style={styles.sheetHandle} />
+            <Text style={styles.sheetTitle}>{t("nationality")}</Text>
 
-              <FlatList
-                data={COUNTRIES}
-                keyExtractor={(x) => x}
-                style={{ maxHeight: 320, marginTop: 10 }}
-                renderItem={({ item }) => (
+            <View style={styles.searchWrap}>
+              <TextInput
+                value={nationalityQuery}
+                onChangeText={setNationalityQuery}
+                placeholder={t("search")}
+                // placeholderTextColor={colors.mutedText}
+                style={styles.searchInput}
+              />
+            </View>
+
+            <FlatList
+              data={filteredNationalities}
+              keyExtractor={(x) => x}
+              keyboardShouldPersistTaps="handled"
+              renderItem={({ item }) => {
+                const selected = item === nationality;
+                return (
                   <Pressable
                     onPress={() => {
                       setNationality(item);
                       setNationalityModal(false);
+                      setNationalityQuery("");
                     }}
-                    style={styles.sheetRow}
+                    style={styles.langRow} // reuse row styling
                   >
-                    <Text style={styles.sheetRowText}>{item}</Text>
-                  </Pressable>
-                )}
-                ItemSeparatorComponent={() => <View style={styles.sheetSep} />}
-              />
+                    <Text style={[styles.langText, selected && styles.langTextSelected]}>
+                      {item}
+                    </Text>
 
-              <Pressable onPress={() => setNationalityModal(false)} style={[styles.whiteBtn, { marginTop: 12 }]}>
-                <Text style={styles.whiteBtnText}>{t("common.close")}</Text>
-              </Pressable>
-            </View>
+                    {selected ? <Text style={styles.check}>✓</Text> : <View style={styles.checkSpace} />}
+                  </Pressable>
+                );
+              }}
+              ItemSeparatorComponent={() => <View style={styles.sep} />}
+              style={{ maxHeight: 420 }}
+            />
+
+            <Pressable
+              onPress={() => {
+                setNationalityModal(false);
+                setNationalityQuery("");
+              }}
+              style={({ pressed }) => [styles.sheetCloseBtn, pressed && styles.pressed]}
+            >
+              <Text style={styles.sheetCloseText}>{t("common.done")}</Text>
+            </Pressable>
           </View>
-        </Modal>
+        </View>
+      </Modal>
+
 
         {/* Country Bottom Sheet */}
         <Modal transparent visible={countrySheet} animationType="slide" onRequestClose={() => setCountrySheet(false)}>
@@ -926,7 +1053,8 @@ function makeStyles(colors: any) {
 
     sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" },
     bottomSheet: {
-      backgroundColor: card,
+      // backgroundColor: card,
+      backgroundColor: "rgba(0,0,0,0.95)",
       borderTopLeftRadius: 18,
       borderTopRightRadius: 18,
       paddingHorizontal: 16,
@@ -960,6 +1088,117 @@ function makeStyles(colors: any) {
     pinSuccessImg: { width: 180, height: 180, marginBottom: 24 },
     pinSuccessTitle: { color: primaryText, fontSize: 28, fontWeight: "700", textAlign: "center" },
     pinSuccessSub: { marginTop: 10, color: secondaryText, fontSize: 14, textAlign: "center" },
+
+    // --- DOB sheet (calendar) ---
+dobSheet: {
+  backgroundColor: "rgba(15,15,15,0.98)",
+  borderTopLeftRadius: 18,
+  borderTopRightRadius: 18,
+  paddingHorizontal: 16,
+  paddingTop: 10,
+  paddingBottom: 18,
+  borderWidth: 1,
+  borderColor: colors.inputBorder,
+},
+dobHandle: {
+  alignSelf: "center",
+  width: 46,
+  height: 5,
+  borderRadius: 3,
+  backgroundColor: "rgba(255,255,255,0.18)",
+  marginBottom: 12,
+},
+dobTitle: { color: "#fff", fontSize: 22, fontWeight: "700", marginBottom: 14 },
+dobRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  marginBottom: 10,
+},
+dobLabel: { color: "rgba(255,255,255,0.70)", fontSize: 14 },
+dobPill: {
+  paddingHorizontal: 12,
+  paddingVertical: 8,
+  borderRadius: 10,
+  backgroundColor: "rgba(255,255,255,0.10)",
+  borderWidth: 1,
+  borderColor: "rgba(255,255,255,0.08)",
+},
+dobPillText: { color: "rgba(255,255,255,0.92)", fontWeight: "600" },
+dobActions: { flexDirection: "row", gap: 12, marginTop: 14 },
+dobBtnGhost: {
+  flex: 1,
+  height: 54,
+  borderRadius: 12,
+  backgroundColor: "rgba(255,255,255,0.12)",
+  alignItems: "center",
+  justifyContent: "center",
+},
+dobBtnGhostText: { color: "rgba(255,255,255,0.85)", fontWeight: "700", fontSize: 16 },
+dobBtnPrimary: {
+  flex: 1,
+  height: 54,
+  borderRadius: 12,
+  backgroundColor: "#FFFFFF",
+  alignItems: "center",
+  justifyContent: "center",
+},
+dobBtnPrimaryText: { color: "#0B0B0B", fontWeight: "800", fontSize: 16 },
+
+// --- reuse rows like language picker ---
+langRow: {
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  paddingVertical: 14,
+},
+langText: { color: "rgba(255,255,255,0.85)", fontSize: 16 },
+langTextSelected: { color: "#FFFFFF", fontWeight: "700" },
+check: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
+checkSpace: { width: 18, height: 18 },
+sep: { height: 1, backgroundColor: "rgba(255,255,255,0.06)" },
+sheetCloseBtn: {
+  height: 46,
+  borderRadius: 10,
+  backgroundColor: "rgba(255,255,255,0.10)",
+  alignItems: "center",
+  justifyContent: "center",
+  marginTop: 10,
+},
+sheetCloseText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+pressed: { opacity: 0.9 },
+
+// --- PEP cards like screenshot ---
+pepRow: { flexDirection: "row", gap: 12, marginTop: 14 },
+pepCard: {
+  flex: 1,
+  height: 52,
+  borderRadius: 12,
+  backgroundColor: "rgba(255,255,255,0.06)",
+  borderWidth: 1,
+  borderColor: "rgba(255,255,255,0.10)",
+  paddingHorizontal: 14,
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 12,
+},
+pepCardOn: {
+  borderColor: "rgba(255,255,255,0.28)",
+  backgroundColor: "rgba(255,255,255,0.08)",
+},
+pepRadio: {
+  width: 20,
+  height: 20,
+  borderRadius: 10,
+  borderWidth: 2,
+  borderColor: "rgba(255,255,255,0.45)",
+},
+pepRadioOn: {
+  borderColor: "#FFFFFF",
+  backgroundColor: "rgba(255,255,255,0.10)",
+},
+pepText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+
 
     // used for placeholderTextColor extraction
     _muted: { color: mutedText },

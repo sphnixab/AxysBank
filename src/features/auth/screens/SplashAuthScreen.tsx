@@ -39,6 +39,7 @@ export default function SplashAuthScreen() {
 
       // fallback to PIN
       const pinExists = await hasPin();
+      console.log("PIN exists?", pinExists);
       if (pinExists) {
         navigation.replace("PinUnlock");
         return;
