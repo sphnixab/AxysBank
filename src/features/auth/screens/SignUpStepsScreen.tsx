@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from "react";
 import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
-import { setPin as setPinInStore } from "../../../lib/pin";
+import * as Pin from "../../../lib/pin";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 import { Calendar } from "react-native-calendars";
@@ -217,10 +217,13 @@ function formatDob(iso: string) {
     // Step 6: Success -> continue
     if (step === 6) {
       const pinString = pin.join("");
-      const ok = await setPinInStore(pinString);
-      console.log("Set PIN result:", ok);
-      if (ok) navigation.replace("SetupBiometrics");
-      else navigation.replace("SetupBiometrics"); // keep your flow; optionally show an error screen later
+      await Pin.setPin(pinString);
+
+      // const ok = await setPin(pinString);
+      // console.log("Set PIN result:", ok);
+      // if (ok) navigation.replace("SetupBiometrics");
+      // else 
+        navigation.replace("SetupBiometrics"); // keep your flow; optionally show an error screen later
       return;
     }
 

@@ -9,6 +9,7 @@ import VerifyEmailScreen from "../../features/auth/screens/VerifyEmailScreen";
 import SignUpStepsScreen from "../../features/auth/screens/SignUpStepsScreen";
 import PinUnlockScreen from "../../features/auth/screens/PinUnlockScreen";
 import SetupBiometricsScreen from "../../features/auth/screens/SetupBiometricsScreen";
+import RegisterPinScreen from "../../features/auth/screens/RegisterPinScreen";
 
 // TODO: create this screen
 import DashboardScreen from "../../features/auth/screens/Dashboard";
@@ -23,6 +24,7 @@ export type RootStackParamList = {
   SignUp: undefined;
   VerifyEmail: { email: string } | undefined;
   SignUpSteps: undefined;
+  RegisterPin: undefined; 
 
   // Locks
   PinUnlock: undefined;
@@ -49,6 +51,7 @@ export default function RootNavigator() {
       <Stack.Screen name="SignUpSteps" component={SignUpStepsScreen} />
 
       <Stack.Screen name="PinUnlock" component={PinUnlockScreen} />
+      <Stack.Screen name="RegisterPin" component={RegisterPinScreen} />
       <Stack.Screen name="SetupBiometrics" component={SetupBiometricsScreen} />
 
       <Stack.Screen name="Dashboard" component={DashboardScreen} />

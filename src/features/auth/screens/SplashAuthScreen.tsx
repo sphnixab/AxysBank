@@ -3,7 +3,7 @@ import { View, Image, StyleSheet, ActivityIndicator } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { getBiometricsEnabledFlag, tryBiometricUnlock } from "../../../lib/biometrics";
-import { hasPin } from "../../../lib/pin";
+import { hasPin, setPin } from "../../../lib/pin";
 
 export default function SplashAuthScreen() {
   const navigation = useNavigation<any>();
@@ -46,7 +46,7 @@ export default function SplashAuthScreen() {
       }
 
       // if session exists but no pin set yet
-      navigation.replace("PinUnlock"); // or "SetPin" if you have separate screen
+      navigation.replace("RegisterPin"); // or "SetPin" if you have separate screen
     } catch (e) {
       console.log("Splash boot error:", e);
       navigation.replace("Welcome");
