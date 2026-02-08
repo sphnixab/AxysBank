@@ -68,7 +68,7 @@ export default function LoginScreen() {
       await setSessionAndPersist(data.session);
 
       setLocked(true);
-      navigation.replace("SetupBiometrics"); // change if your flow differs
+      navigation.replace("SetupBiometrics");
     } catch (e: any) {
       setErr(e?.message ?? t("login.errGeneric"));
     } finally {

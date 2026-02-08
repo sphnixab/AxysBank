@@ -10,11 +10,8 @@ import SignUpStepsScreen from "../../features/auth/screens/SignUpStepsScreen";
 import PinUnlockScreen from "../../features/auth/screens/PinUnlockScreen";
 import SetupBiometricsScreen from "../../features/auth/screens/SetupBiometricsScreen";
 import RegisterPinScreen from "../../features/auth/screens/RegisterPinScreen";
-
-// TODO: create this screen
 import DashboardScreen from "../../features/auth/screens/Dashboard";
 
-// TODO: if you have a Login screen (email+password)
 export type RootStackParamList = {
   Splash: undefined;
 

@@ -17,16 +17,15 @@ export default function SplashAuthScreen() {
 
   const boot = async () => {
     try {
-      // small UX delay (optional)
       await new Promise((res) => setTimeout(res, 400));
 
-      // ✅ logged out
+      //logged out
       if (!session) {
         navigation.replace("Welcome");
         return;
       }
 
-      // ✅ logged in => unlock flow
+      // logged in => unlock flow
       const biometricsEnabled = await getBiometricsEnabledFlag();
 
       if (biometricsEnabled) {

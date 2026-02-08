@@ -32,7 +32,7 @@ export default function VerifyEmailScreen() {
   const params = (route as any)?.params as RouteParams | undefined;
 
   const { t } = useI18n();
-  const { setSessionAndPersist } = useAuth(); // ✅ inside component
+  const { setSessionAndPersist } = useAuth(); 
 
   const email = params?.email || "";
 
@@ -130,14 +130,14 @@ export default function VerifyEmailScreen() {
     setStatus("success");
 
     setTimeout(() => {
-      navigation.replace("SignUpSteps"); // ✅ your next screen
+      navigation.replace("SignUpSteps");
     }, 600);
   };
 
   const onResend = async () => {
     if (secondsLeft > 0 || !email) return;
 
-    // ✅ resend OTP
+    //resend OTP
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: { shouldCreateUser: true },
@@ -154,7 +154,7 @@ export default function VerifyEmailScreen() {
     setTimeout(() => focusIndex(0), 0);
   };
 
-  // ✅ Bottom label like screenshots
+  //Bottom label 
   const bottomLabel = useMemo(() => {
     if (status === "verifying") return t("verify.verifying"); // "Verifying code..."
     if (status === "success") return t("verify.success"); // "Code verified successfully!"
@@ -214,7 +214,7 @@ export default function VerifyEmailScreen() {
           <Text style={styles.errorText}>{t("verify.invalid")}</Text>
         ) : null}
 
-        {/* Bottom action label like screenshots */}
+        {/* Bottom */}
         <Pressable onPress={onResend} disabled={bottomDisabled} style={styles.bottomWrap}>
           <View style={styles.bottomRow}>
             {status === "verifying" ? <ActivityIndicator /> : null}

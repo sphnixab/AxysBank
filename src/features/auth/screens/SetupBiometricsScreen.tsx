@@ -108,11 +108,6 @@ export default function SetupBiometricsScreen() {
   return (
     <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}>
       <View style={styles.topRow}>
-        <Pressable onPress={goNext} hitSlop={12} style={styles.closeBtn}>
-          <Text style={[styles.closeTxt, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.75)" }]}>
-            ×
-          </Text>
-        </Pressable>
       </View>
 
       <View style={styles.center}>

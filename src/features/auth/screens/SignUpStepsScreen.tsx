@@ -70,11 +70,11 @@ export default function SignUpStepsScreen() {
   const [firstName, setFirstName] = useState("John");
   const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("Doe");
-  const [dob, setDob] = useState<string>(""); // final value (display)
-  const [dobIso, setDobIso] = useState<string>(""); // final ISO: YYYY-MM-DD
+  const [dob, setDob] = useState<string>(""); 
+  const [dobIso, setDobIso] = useState<string>("");
 
   const [dobModal, setDobModal] = useState(false);
-  const [dobDraftIso, setDobDraftIso] = useState<string>(""); // temporary selection
+  const [dobDraftIso, setDobDraftIso] = useState<string>("");
 
 
   const [nationality, setNationality] = useState<string>("");
@@ -207,7 +207,7 @@ export default function SignUpStepsScreen() {
       return;
     }
 
-    // ✅ Step 3: Set password in Supabase (Option B)
+    //Step 3: Set password in Supabase (Option B)
     if (step === 3) {
       try {
         // Ensure session exists
@@ -232,7 +232,7 @@ export default function SignUpStepsScreen() {
           return;
         }
 
-        // ✅ password is now stored in Supabase
+        //password is now stored in Supabase
         setStep((s) => (s + 1) as Step);
         return;
       } catch (e: any) {
@@ -674,7 +674,7 @@ export default function SignUpStepsScreen() {
                         setNationalityModal(false);
                         setNationalityQuery("");
                       }}
-                      style={styles.langRow} // reuse row styling
+                      style={styles.langRow}
                     >
                       <Text style={[styles.langText, selected && styles.langTextSelected]}>
                         {item}
@@ -1186,7 +1186,6 @@ function makeStyles(colors: any) {
     sheetCloseText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
     pressed: { opacity: 0.9 },
 
-    // --- PEP cards like screenshot ---
     pepRow: { flexDirection: "row", gap: 12, marginTop: 14 },
     pepCard: {
       flex: 1,

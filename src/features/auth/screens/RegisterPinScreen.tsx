@@ -24,7 +24,7 @@ const PinImage = require("../../../../assets/images/PinImage.png");
 const PinSuccessIcon = require("../../../../assets/images/PinSuccessIcon.png");
 
 type Step = 4 | 5 | 6;
-const TOTAL_LOCAL_STEPS = 3; // only these 3 steps
+const TOTAL_LOCAL_STEPS = 3;
 
 export default function RegisterPinScreen() {
     const { t } = useI18n();
@@ -57,8 +57,6 @@ export default function RegisterPinScreen() {
 
     const onBack = () => {
         if (step === 4) {
-            // if they came here from splash, going back to login is confusing.
-            // Better: go Welcome (or just disable back).
             navigation.replace("Welcome");
             return;
         }
@@ -67,7 +65,7 @@ export default function RegisterPinScreen() {
     };
 
     const onNext = async () => {
-        // Step 5: Confirm PIN -> if matches, go to success
+        // Step 5: Confirm PIN 
         if (step === 5) {
             const p1 = pin.join("");
             const p2 = pin2.join("");
@@ -80,7 +78,7 @@ export default function RegisterPinScreen() {
             return;
         }
 
-        // Step 6: Save PIN -> continue
+        // Step 6: Save PIN 
         if (step === 6) {
             const pinString = pin.join("");
             await Pin.setPin(pinString);
@@ -88,7 +86,7 @@ export default function RegisterPinScreen() {
             return;
         }
 
-        // Step 4 -> step 5
+        // Step 4 to step 5
         if (step === 4) {
             setPinError("");
             setPin2Digits(["", "", "", ""]);

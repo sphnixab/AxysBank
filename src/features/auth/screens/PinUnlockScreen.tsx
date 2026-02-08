@@ -30,7 +30,6 @@ export default function PinUnlockScreen() {
 
       const exists = await hasPin();
       if (!exists) {
-        // No PIN set -> unlock directly
         setLocked(false);
         return;
       }
@@ -41,7 +40,7 @@ export default function PinUnlockScreen() {
         return;
       }
 
-      // ✅ success
+      // success
       setLocked(false);
 
       const biometricsEnabled = await getBiometricsEnabledFlag();

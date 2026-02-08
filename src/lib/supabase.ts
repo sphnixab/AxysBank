@@ -5,7 +5,7 @@ const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY as string;
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
-    persistSession: false, // we store session ourselves in Keychain
+    persistSession: false,
     autoRefreshToken: false,
     detectSessionInUrl: false,
   },
