@@ -17,7 +17,8 @@ import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../app/providers/AuthProvider";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
-
+import { getBiometricsEnabledFlag, tryBiometricUnlock } from "../../../lib/biometrics";
+import { hasPin, setPin } from "../../../lib/pin";
 import CommonButton from "../../shared/components/AppButton";
 
 const BackIcon = require("../../../../assets/images/backIcon.png");
@@ -66,10 +67,27 @@ export default function LoginScreen() {
         return;
       }
 
-      await setSessionAndPersist(data.session);
+const biometricsEnabled = await getBiometricsEnabledFlag();
+
+      if (biometricsEnabled) {
+        const ok = await tryBiometricUnlock();
+        if (ok) {
+          navigation.replace("Dashboard");
+          return;
+        }
+      }
+
+      // fallback to PIN
+      const pinExists = await hasPin();
+      if (pinExists) {
+        navigation.replace("PinUnlock");
+        return;
+      }
+
+      // if session exists but no pin set yet
+      navigation.replace("RegisterPin"); 
 
       setLocked(true);
-      navigation.replace("SetupBiometrics");
     } catch (e: any) {
       setErr(e?.message ?? t("login.errGeneric"));
     } finally {

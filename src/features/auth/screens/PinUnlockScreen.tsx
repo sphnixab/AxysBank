@@ -51,7 +51,6 @@ export default function PinUnlockScreen() {
         navigation.replace("SetupBiometrics");
       }
     } catch (e) {
-      console.log("PIN unlock error:", e);
       setError(t("pinUnlock.errGeneric"));
     }
   };
