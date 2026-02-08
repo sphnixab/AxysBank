@@ -1,4 +1,3 @@
-// src/features/auth/screens/SetupBiometricsScreen.tsx
 import React, { useState } from "react";
 import {
   Modal,
@@ -21,6 +20,8 @@ import {
 import { supabase } from "../../../lib/supabase";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
+
+import CommonButton from "../../shared/components/AppButton";
 
 const FaceIcon = require("../../../../assets/images/face.png");
 const FingerIcon = require("../../../../assets/images/fingerprint.png");
@@ -60,10 +61,8 @@ export default function SetupBiometricsScreen() {
         return;
       }
 
-      // Open modal
       setModalVisible(true);
 
-      // Preselect tab based on device
       setTab(kind === "face" ? "face" : "fingerprint");
     } catch (e: any) {
       Alert.alert(
@@ -106,15 +105,22 @@ export default function SetupBiometricsScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}>
-      <View style={styles.topRow}>
-      </View>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}
+    >
+      <View style={styles.topRow} />
 
       <View style={styles.center}>
         <View style={styles.iconsRow}>
-          <Image source={FaceIcon} style={styles.icon} />
-          <View style={styles.divider} />
-          <Image source={FingerIcon} style={styles.icon} />
+          <Image
+            source={FaceIcon}
+            style={[styles.icon, { tintColor: colors.secondaryTxt ?? "rgba(255,255,255,0.7)" }]}
+          />
+          <View style={[styles.divider, { backgroundColor: colors.border ?? "rgba(255,255,255,0.18)" }]} />
+          <Image
+            source={FingerIcon}
+            style={[styles.icon, { tintColor: colors.secondaryTxt ?? "rgba(255,255,255,0.7)" }]}
+          />
         </View>
 
         <Text style={[styles.title, { color: colors.primaryTxt ?? "#fff" }]}>
@@ -126,33 +132,26 @@ export default function SetupBiometricsScreen() {
       </View>
 
       <View style={styles.bottom}>
-        <Pressable
+        <CommonButton
+          title={t("biometrics.setupBtn")}
           onPress={onSetupPress}
           disabled={loading}
-          style={({ pressed }) => [
-            styles.primaryBtn,
-            (pressed || loading) && styles.pressed,
-          ]}
-        >
-          <Text style={styles.primaryTxt}>{t("biometrics.setupBtn")}</Text>
-        </Pressable>
+          variant="primary"
+          style={{ height: 54, borderRadius: 10 }}
+          textStyle={{ fontWeight: "700" }}
+          loading={loading}
+        />
 
-        <Pressable
+        <CommonButton
+          title={t("biometrics.skipBtn")}
           onPress={goNext}
           disabled={loading}
-          style={({ pressed }) => [
-            styles.secondaryBtn,
-            pressed && styles.pressed,
-            loading && { opacity: 0.6 },
-          ]}
-        >
-          <Text style={[styles.secondaryTxt, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.75)" }]}>
-            {t("biometrics.skipBtn")}
-          </Text>
-        </Pressable>
+          variant="secondary"
+          style={{ height: 54, borderRadius: 10 }}
+          textStyle={{ fontWeight: "600" }}
+        />
       </View>
 
-      {/* Modal */}
       <Modal
         visible={modalVisible}
         transparent
@@ -160,8 +159,8 @@ export default function SetupBiometricsScreen() {
         onRequestClose={close}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <View style={styles.segment}>
+          <View style={[styles.modalCard, { borderColor: colors.border ?? "rgba(255,255,255,0.08)" }]}>
+            <View style={[styles.segment, { backgroundColor: colors.card ?? "rgba(255,255,255,0.06)" }]}>
               <Pressable
                 onPress={() => setTab("fingerprint")}
                 disabled={loading}
@@ -173,7 +172,11 @@ export default function SetupBiometricsScreen() {
                 <Text
                   style={[
                     styles.segmentTxt,
-                    tab === "fingerprint" && styles.segmentTxtOn,
+                    { color: colors.secondaryTxt ?? "rgba(255,255,255,0.65)" },
+                    tab === "fingerprint" && [
+                      styles.segmentTxtOn,
+                      { color: colors.primaryTxt ?? "rgba(255,255,255,0.92)" },
+                    ],
                   ]}
                 >
                   {t("biometrics.tabFingerprint")}
@@ -191,7 +194,11 @@ export default function SetupBiometricsScreen() {
                 <Text
                   style={[
                     styles.segmentTxt,
-                    tab === "face" && styles.segmentTxtOn,
+                    { color: colors.secondaryTxt ?? "rgba(255,255,255,0.65)" },
+                    tab === "face" && [
+                      styles.segmentTxtOn,
+                      { color: colors.primaryTxt ?? "rgba(255,255,255,0.92)" },
+                    ],
                   ]}
                 >
                   {t("biometrics.tabFace")}
@@ -209,32 +216,24 @@ export default function SetupBiometricsScreen() {
                 : t("biometrics.modalSubFingerprint")}
             </Text>
 
-            {/* Cancel */}
-            <Pressable
+            <CommonButton
+              title={t("common.cancel")}
               onPress={close}
               disabled={loading}
-              style={({ pressed }) => [
-                styles.cancelBtn,
-                pressed && styles.pressed,
-                loading && { opacity: 0.6 },
-              ]}
-            >
-              <Text style={[styles.cancelTxt, { color: colors.primaryTxt ?? "rgba(255,255,255,0.85)" }]}>
-                {t("common.cancel")}
-              </Text>
-            </Pressable>
+              variant="secondary"
+              style={{ height: 40, borderRadius: 10, width: "80%", marginBottom: 10 }}
+              textStyle={{ fontWeight: "700" }}
+            />
 
-            {/* Confirm */}
-            <Pressable
+            <CommonButton
+              title={t("biometrics.setupBtn")}
               onPress={onConfirmEnable}
               disabled={loading}
-              style={({ pressed }) => [
-                styles.confirmBtn,
-                (pressed || loading) && styles.pressed,
-              ]}
-            >
-              <Text style={styles.confirmTxt}>{t("biometrics.setupBtn")}</Text>
-            </Pressable>
+              variant="primary"
+              style={{ height: 44, borderRadius: 10, width: "80%" }}
+              textStyle={{ fontWeight: "800" }}
+              loading={loading}
+            />
           </View>
         </View>
       </Modal>
@@ -246,8 +245,6 @@ const styles = StyleSheet.create({
   safe: { flex: 1 },
 
   topRow: { paddingHorizontal: 18, paddingTop: 10 },
-  closeBtn: { width: 44, height: 44, justifyContent: "center" },
-  closeTxt: { fontSize: 28, lineHeight: 28 },
 
   center: {
     flex: 1,
@@ -261,33 +258,13 @@ const styles = StyleSheet.create({
     gap: 18,
     marginBottom: 18,
   },
-  icon: { width: 44, height: 44, tintColor: "rgba(255,255,255,0.7)" },
-  divider: { width: 1, height: 26, backgroundColor: "rgba(255,255,255,0.18)" },
+  icon: { width: 44, height: 44 },
+  divider: { width: 1, height: 26 },
 
   title: { fontSize: 24, fontWeight: "600", marginTop: 10 },
   subtitle: { marginTop: 10, fontSize: 13.5, textAlign: "center" },
 
   bottom: { paddingHorizontal: 18, paddingBottom: 18, gap: 10 },
-
-  primaryBtn: {
-    height: 54,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  primaryTxt: { color: "#000", fontSize: 16, fontWeight: "700" },
-
-  secondaryBtn: {
-    height: 54,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.10)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  secondaryTxt: { fontSize: 16, fontWeight: "600" },
 
   modalOverlay: {
     flex: 1,
@@ -301,14 +278,12 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     backgroundColor: "rgba(15,15,15,0.98)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
     padding: 16,
     alignItems: "center",
   },
 
   segment: {
     flexDirection: "row",
-    backgroundColor: "rgba(255,255,255,0.06)",
     borderRadius: 10,
     padding: 4,
     width: "100%",
@@ -322,33 +297,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   segmentItemOn: { backgroundColor: "rgba(255,255,255,0.10)" },
-  segmentTxt: { color: "rgba(255,255,255,0.65)", fontWeight: "600" },
-  segmentTxtOn: { color: "rgba(255,255,255,0.92)" },
+  segmentTxt: { fontWeight: "600" },
+  segmentTxtOn: {},
 
   modalTitle: { fontSize: 18, fontWeight: "700", marginTop: 2 },
   modalSub: { marginTop: 8, marginBottom: 14 },
-
-  cancelBtn: {
-    height: 40,
-    borderRadius: 10,
-    paddingHorizontal: 18,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "80%",
-    marginBottom: 10,
-  },
-  cancelTxt: { fontWeight: "700" },
-
-  confirmBtn: {
-    height: 44,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    alignItems: "center",
-    justifyContent: "center",
-    width: "80%",
-  },
-  confirmTxt: { color: "#000", fontWeight: "800" },
 
   pressed: { opacity: 0.85 },
 });

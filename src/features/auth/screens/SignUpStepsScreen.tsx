@@ -3,7 +3,11 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
 import * as Pin from "../../../lib/pin";
-import { ADDRESS_SUGGESTIONS_I18N, COUNTRIES_I18N, useI18n } from "../../../app/providers/I18nProvider";
+import {
+  ADDRESS_SUGGESTIONS_I18N,
+  COUNTRIES_I18N,
+  useI18n,
+} from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 import { Calendar } from "react-native-calendars";
 import { supabase } from "../../../lib/supabase";
@@ -23,6 +27,8 @@ import {
   View,
 } from "react-native";
 
+import CommonButton from "../../shared/components/AppButton";
+
 const BackIcon = require("../../../../assets/images/backIcon.png");
 const CalendarIcon = require("../../../../assets/images/CalendarIcon.png");
 const ChevronDownIcon = require("../../../../assets/images/ChevronDownIcon.png");
@@ -30,14 +36,10 @@ const EyeIcon = require("../../../../assets/images/EyeIcon.png");
 const PinImage = require("../../../../assets/images/PinImage.png");
 const PinSuccessIcon = require("../../../../assets/images/PinSuccessIcon.png");
 
-
 type Step = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 const TOTAL_STEPS = 7;
 
 type RouteParams = { email?: string };
-
-
-
 
 export default function SignUpStepsScreen() {
   const { t } = useI18n();
@@ -66,22 +68,33 @@ export default function SignUpStepsScreen() {
 
   const [step, setStep] = useState<Step>(0);
 
-  // Step 0
   const [firstName, setFirstName] = useState("John");
   const [middleName, setMiddleName] = useState("");
   const [lastName, setLastName] = useState("Doe");
-  const [dob, setDob] = useState<string>(""); 
+  const [dob, setDob] = useState<string>("");
   const [dobIso, setDobIso] = useState<string>("");
 
   const [dobModal, setDobModal] = useState(false);
   const [dobDraftIso, setDobDraftIso] = useState<string>("");
 
-
   const [nationality, setNationality] = useState<string>("");
 
   const [nationalityModal, setNationalityModal] = useState(false);
 
-  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const MONTHS = [
+    "Jan",
+    "Feb",
+    "Mar",
+    "Apr",
+    "May",
+    "Jun",
+    "Jul",
+    "Aug",
+    "Sep",
+    "Oct",
+    "Nov",
+    "Dec",
+  ];
   const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   function formatDob(iso: string) {
@@ -90,11 +103,8 @@ export default function SignUpStepsScreen() {
     return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
   }
 
-
-  // Step 1 (PEP)
   const [pep, setPep] = useState<null | "yes" | "no">(null);
 
-  // Step 2 (Address)
   const [country, setCountry] = useState<string>("");
   const [countrySheet, setCountrySheet] = useState(false);
   const [countryQuery, setCountryQuery] = useState("");
@@ -109,13 +119,11 @@ export default function SignUpStepsScreen() {
   const [zip, setZip] = useState("");
   const [stateRegion, setStateRegion] = useState("");
 
-  // Step 3 (Password)
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [pwVisible, setPwVisible] = useState(false);
   const [cpwVisible, setCpwVisible] = useState(false);
 
-  // Step 4/5/6 (PIN)
   const [pin, setPinDigits] = useState<string[]>(["", "", "", ""]);
   const [pin2, setPin2Digits] = useState<string[]>(["", "", "", ""]);
   const pinRefs = useRef<Array<TextInput | null>>([]);
@@ -184,7 +192,6 @@ export default function SignUpStepsScreen() {
   };
 
   const onNext = async () => {
-    // Step 5: Confirm PIN -> if matches, go to success screen
     if (step === 5) {
       const p1 = pin.join("");
       const p2 = pin2.join("");
@@ -199,7 +206,6 @@ export default function SignUpStepsScreen() {
       return;
     }
 
-    // Step 6: Success -> continue
     if (step === 6) {
       const pinString = pin.join("");
       await Pin.setPin(pinString);
@@ -207,20 +213,16 @@ export default function SignUpStepsScreen() {
       return;
     }
 
-    //Step 3: Set password in Supabase (Option B)
     if (step === 3) {
       try {
-        // Ensure session exists
-        const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
+        const { data: sessionRes, error: sessionErr } =
+          await supabase.auth.getSession();
         if (sessionErr) {
           console.log("getSession error:", sessionErr.message);
         }
 
         if (!sessionRes.session) {
-          // This is the #1 reason updateUser fails
           console.log("No session found. User is not authenticated.");
-          // show a friendly error
-          // Alert.alert("Session expired", "Please verify your email again.");
           return;
         }
 
@@ -228,11 +230,9 @@ export default function SignUpStepsScreen() {
 
         if (error) {
           console.log("updateUser password error:", error.message);
-          // Alert.alert("Error", error.message);
           return;
         }
 
-        //password is now stored in Supabase
         setStep((s) => (s + 1) as Step);
         return;
       } catch (e: any) {
@@ -241,7 +241,6 @@ export default function SignUpStepsScreen() {
       }
     }
 
-    // moving to confirm PIN
     if (step === 4) {
       setPinError("");
       setPin2Digits(["", "", "", ""]);
@@ -269,18 +268,18 @@ export default function SignUpStepsScreen() {
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Header */}
         <View style={styles.header}>
           <Pressable onPress={onBack} hitSlop={12} style={styles.backBtn}>
             <Image source={BackIcon} style={styles.backIcon} />
           </Pressable>
 
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progressPct * 100}%` }]} />
+            <View
+              style={[styles.progressFill, { width: `${progressPct * 100}%` }]}
+            />
           </View>
         </View>
 
-        {/* Content */}
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={styles.scrollContent}
@@ -315,7 +314,13 @@ export default function SignUpStepsScreen() {
               />
 
               <Text style={styles.label}>{t("steps.dob")}</Text>
-              <Pressable onPress={() => { setDobDraftIso(dobIso || ""); setDobModal(true); }} style={styles.selectRow}>
+              <Pressable
+                onPress={() => {
+                  setDobDraftIso(dobIso || "");
+                  setDobModal(true);
+                }}
+                style={styles.selectRow}
+              >
                 <Text style={[styles.selectText, !dob && styles.selectPlaceholder]}>
                   {dob || t("steps.select")}
                 </Text>
@@ -323,8 +328,16 @@ export default function SignUpStepsScreen() {
               </Pressable>
 
               <Text style={styles.label}>{t("steps.nationality")}</Text>
-              <Pressable onPress={() => setNationalityModal(true)} style={styles.selectRow}>
-                <Text style={[styles.selectText, !nationality && styles.selectPlaceholder]}>
+              <Pressable
+                onPress={() => setNationalityModal(true)}
+                style={styles.selectRow}
+              >
+                <Text
+                  style={[
+                    styles.selectText,
+                    !nationality && styles.selectPlaceholder,
+                  ]}
+                >
                   {nationality || t("steps.select")}
                 </Text>
                 <Image source={ChevronDownIcon} style={styles.iconRight} />
@@ -369,8 +382,16 @@ export default function SignUpStepsScreen() {
               {!manualMode ? (
                 <>
                   <Text style={styles.label}>{t("steps.selectCountry")}</Text>
-                  <Pressable onPress={() => setCountrySheet(true)} style={styles.selectRow}>
-                    <Text style={[styles.selectText, !country && styles.selectPlaceholder]}>
+                  <Pressable
+                    onPress={() => setCountrySheet(true)}
+                    style={styles.selectRow}
+                  >
+                    <Text
+                      style={[
+                        styles.selectText,
+                        !country && styles.selectPlaceholder,
+                      ]}
+                    >
                       {country || t("steps.select")}
                     </Text>
                     <Image source={ChevronDownIcon} style={styles.iconRight} />
@@ -381,7 +402,10 @@ export default function SignUpStepsScreen() {
                   </Text>
 
                   <View style={{ position: "relative" }}>
-                    <Pressable onPress={() => setShowAddressSuggestions(true)} style={styles.selectRow}>
+                    <Pressable
+                      onPress={() => setShowAddressSuggestions(true)}
+                      style={styles.selectRow}
+                    >
                       <TextInput
                         ref={addressInputRef}
                         value={addressText}
@@ -397,36 +421,38 @@ export default function SignUpStepsScreen() {
                       <Image source={ChevronDownIcon} style={styles.iconRight} />
                     </Pressable>
 
-                    {showAddressSuggestions && filteredAddressSuggestions.length > 0 && (
-                      <View style={styles.dropdown}>
-                        {filteredAddressSuggestions.map((item) => (
-                          <Pressable
-                            key={item}
-                            onPress={() => {
-                              setAddressText(item);
-                              setShowAddressSuggestions(false);
-                              addressInputRef.current?.blur();
-                            }}
-                            style={styles.dropdownRow}
-                          >
-                            <Text style={styles.dropdownText}>{item}</Text>
-                          </Pressable>
-                        ))}
-                      </View>
-                    )}
+                    {showAddressSuggestions &&
+                      filteredAddressSuggestions.length > 0 && (
+                        <View style={styles.dropdown}>
+                          {filteredAddressSuggestions.map((item) => (
+                            <Pressable
+                              key={item}
+                              onPress={() => {
+                                setAddressText(item);
+                                setShowAddressSuggestions(false);
+                                addressInputRef.current?.blur();
+                              }}
+                              style={styles.dropdownRow}
+                            >
+                              <Text style={styles.dropdownText}>{item}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                      )}
                   </View>
 
                   <View style={{ height: 26 }} />
 
-                  <Pressable
+                  <CommonButton
+                    title={t("steps.addManual")}
                     onPress={() => {
                       setManualMode(true);
                       setShowAddressSuggestions(false);
                     }}
-                    style={styles.whiteBtn}
-                  >
-                    <Text style={styles.whiteBtnText}>{t("steps.addManual")}</Text>
-                  </Pressable>
+                    variant="primary"
+                    style={{ height: 54, borderRadius: 10 }}
+                    textStyle={{ fontWeight: "700" }}
+                  />
                 </>
               ) : (
                 <>
@@ -439,7 +465,12 @@ export default function SignUpStepsScreen() {
                   <View style={styles.row2}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.label}>{t("steps.zip")}</Text>
-                      <TextInput value={zip} onChangeText={setZip} style={styles.input} keyboardType="number-pad" />
+                      <TextInput
+                        value={zip}
+                        onChangeText={setZip}
+                        style={styles.input}
+                        keyboardType="number-pad"
+                      />
                     </View>
 
                     <View style={{ flex: 1 }}>
@@ -458,7 +489,10 @@ export default function SignUpStepsScreen() {
 
                   <View style={{ height: 10 }} />
 
-                  <Pressable onPress={() => setManualMode(false)} style={[styles.linkBtn, { alignSelf: "flex-start" }]}>
+                  <Pressable
+                    onPress={() => setManualMode(false)}
+                    style={[styles.linkBtn, { alignSelf: "flex-start" }]}
+                  >
                     <Text style={styles.linkBtnText}>{t("common.backToSearch")}</Text>
                   </Pressable>
                 </>
@@ -488,7 +522,9 @@ export default function SignUpStepsScreen() {
 
               <PasswordRulesView password={password} t={t} />
 
-              <Text style={[styles.label, { marginTop: 14 }]}>{t("steps.confirmPassword")}</Text>
+              <Text style={[styles.label, { marginTop: 14 }]}>
+                {t("steps.confirmPassword")}
+              </Text>
               <View style={styles.inputWithIcon}>
                 <TextInput
                   value={confirmPassword}
@@ -503,7 +539,10 @@ export default function SignUpStepsScreen() {
                 </Pressable>
               </View>
 
-              <RuleRow ok={password.length > 0 && password === confirmPassword} label={t("steps.ruleMatch")} />
+              <RuleRow
+                ok={password.length > 0 && password === confirmPassword}
+                label={t("steps.ruleMatch")}
+              />
             </View>
           )}
 
@@ -531,7 +570,11 @@ export default function SignUpStepsScreen() {
 
           {step === 6 && (
             <View style={styles.pinSuccessWrap}>
-              <Image source={PinSuccessIcon} style={styles.pinSuccessImg} resizeMode="contain" />
+              <Image
+                source={PinSuccessIcon}
+                style={styles.pinSuccessImg}
+                resizeMode="contain"
+              />
               <Text style={styles.pinSuccessTitle}>{t("steps.pinSuccessTitle")}</Text>
               <Text style={styles.pinSuccessSub}>{t("steps.pinSuccessSubtitle")}</Text>
             </View>
@@ -540,16 +583,17 @@ export default function SignUpStepsScreen() {
           <View style={{ height: 110 }} />
         </ScrollView>
 
-        {/* Bottom Next Button */}
         <View style={styles.bottomBar}>
-          <Pressable disabled={!canNext} onPress={onNext} style={[styles.nextBtn, !canNext && styles.nextBtnDisabled]}>
-            <Text style={[styles.nextBtnText, !canNext && styles.nextBtnTextDisabled]}>
-              {step === 6 ? t("common.continue") : t("common.next")}
-            </Text>
-          </Pressable>
+          <CommonButton
+            title={step === 6 ? t("common.continue") : t("common.next")}
+            onPress={onNext}
+            disabled={!canNext}
+            variant={canNext ? "primary" : "secondary"}
+            style={{ height: 54, borderRadius: 10 }}
+            textStyle={{ fontWeight: "700" }}
+          />
         </View>
 
-        {/* DOB Modal */}
         <Modal
           transparent
           visible={dobModal}
@@ -571,7 +615,6 @@ export default function SignUpStepsScreen() {
                 </View>
               </View>
 
-
               <Calendar
                 current={dobDraftIso || todayIso}
                 maxDate={todayIso}
@@ -583,12 +626,12 @@ export default function SignUpStepsScreen() {
                 markedDates={
                   dobDraftIso
                     ? {
-                      [dobDraftIso]: {
-                        selected: true,
-                        selectedColor: "#FFFFFF",
-                        selectedTextColor: "#0B0B0B",
-                      },
-                    }
+                        [dobDraftIso]: {
+                          selected: true,
+                          selectedColor: "#FFFFFF",
+                          selectedTextColor: "#0B0B0B",
+                        },
+                      }
                     : undefined
                 }
                 theme={{
@@ -609,37 +652,30 @@ export default function SignUpStepsScreen() {
               />
 
               <View style={styles.dobActions}>
-                <Pressable
+                <CommonButton
+                  title="Clear"
                   onPress={() => setDobDraftIso("")}
-                  style={({ pressed }) => [
-                    styles.dobBtnGhost,
-                    pressed && { opacity: 0.9 },
-                  ]}
-                >
-                  <Text style={styles.dobBtnGhostText}>Clear</Text>
-                </Pressable>
+                  variant="secondary"
+                  style={{ flex: 1, height: 54, borderRadius: 12 }}
+                  textStyle={{ fontWeight: "700", fontSize: 16 }}
+                />
 
-                <Pressable
+                <CommonButton
+                  title="Apply"
                   onPress={() => {
-                    // Apply
                     setDobIso(dobDraftIso);
                     setDob(dobDraftIso ? formatDob(dobDraftIso) : "");
                     setDobModal(false);
                   }}
-                  style={({ pressed }) => [
-                    styles.dobBtnPrimary,
-                    pressed && { opacity: 0.9 },
-                  ]}
-                >
-                  <Text style={styles.dobBtnPrimaryText}>Apply</Text>
-                </Pressable>
+                  variant="primary"
+                  style={{ flex: 1, height: 54, borderRadius: 12 }}
+                  textStyle={{ fontWeight: "800", fontSize: 16 }}
+                />
               </View>
             </View>
           </View>
         </Modal>
 
-
-        {/* Nationality Modal */}
         <Modal
           transparent
           visible={nationalityModal}
@@ -656,7 +692,6 @@ export default function SignUpStepsScreen() {
                   value={nationalityQuery}
                   onChangeText={setNationalityQuery}
                   placeholder={t("search")}
-                  // placeholderTextColor={colors.mutedText}
                   style={styles.searchInput}
                 />
               </View>
@@ -676,11 +711,20 @@ export default function SignUpStepsScreen() {
                       }}
                       style={styles.langRow}
                     >
-                      <Text style={[styles.langText, selected && styles.langTextSelected]}>
+                      <Text
+                        style={[
+                          styles.langText,
+                          selected && styles.langTextSelected,
+                        ]}
+                      >
                         {item}
                       </Text>
 
-                      {selected ? <Text style={styles.check}>✓</Text> : <View style={styles.checkSpace} />}
+                      {selected ? (
+                        <Text style={styles.check}>✓</Text>
+                      ) : (
+                        <View style={styles.checkSpace} />
+                      )}
                     </Pressable>
                   );
                 }}
@@ -688,22 +732,26 @@ export default function SignUpStepsScreen() {
                 style={{ maxHeight: 420 }}
               />
 
-              <Pressable
+              <CommonButton
+                title={t("common.done")}
                 onPress={() => {
                   setNationalityModal(false);
                   setNationalityQuery("");
                 }}
-                style={({ pressed }) => [styles.sheetCloseBtn, pressed && styles.pressed]}
-              >
-                <Text style={styles.sheetCloseText}>{t("common.done")}</Text>
-              </Pressable>
+                variant="secondary"
+                style={{ height: 46, borderRadius: 10, marginTop: 10 }}
+                textStyle={{ fontWeight: "700" }}
+              />
             </View>
           </View>
         </Modal>
 
-
-        {/* Country Bottom Sheet */}
-        <Modal transparent visible={countrySheet} animationType="slide" onRequestClose={() => setCountrySheet(false)}>
+        <Modal
+          transparent
+          visible={countrySheet}
+          animationType="slide"
+          onRequestClose={() => setCountrySheet(false)}
+        >
           <View style={styles.sheetOverlay}>
             <View style={styles.bottomSheet}>
               <View style={styles.sheetHandle} />
@@ -747,7 +795,6 @@ export default function SignUpStepsScreen() {
   );
 }
 
-// helpers
 function passwordRules(pw: string) {
   return {
     min8: pw.length >= 8,
@@ -761,7 +808,9 @@ function passwordRules(pw: string) {
 function RuleRow({ ok, label }: { ok: boolean; label: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginTop: 6 }}>
-      <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 13 }}>{ok ? "✓" : "•"}</Text>
+      <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 13 }}>
+        {ok ? "✓" : "•"}
+      </Text>
       <Text style={{ color: "rgba(255,255,255,0.62)", fontSize: 13 }}>{label}</Text>
     </View>
   );
@@ -872,7 +921,8 @@ function makeStyles(colors: any) {
   const buttonBg = colors?.buttonBg ?? "rgba(255,255,255,0.95)";
   const buttonText = colors?.buttonText ?? "#0B0B0B";
   const buttonDisabledBg = colors?.buttonDisabledBg ?? "rgba(255,255,255,0.18)";
-  const buttonDisabledText = colors?.buttonDisabledText ?? "rgba(255,255,255,0.55)";
+  const buttonDisabledText =
+    colors?.buttonDisabledText ?? "rgba(255,255,255,0.55)";
 
   const error = colors?.error ?? "#FF4D4D";
 
@@ -884,7 +934,12 @@ function makeStyles(colors: any) {
     backBtn: { width: 44, height: 44, justifyContent: "center" },
     backIcon: { width: 22, height: 22, tintColor: primaryText },
 
-    progressTrack: { height: 2, backgroundColor: divider, borderRadius: 10, marginTop: 10 },
+    progressTrack: {
+      height: 2,
+      backgroundColor: divider,
+      borderRadius: 10,
+      marginTop: 10,
+    },
     progressFill: { height: 2, backgroundColor: primaryText, borderRadius: 10 },
 
     scroll: { flex: 1 },
@@ -893,7 +948,13 @@ function makeStyles(colors: any) {
     h1: { color: primaryText, fontSize: 26, fontWeight: "700" },
     sub: { color: secondaryText, fontSize: 14, lineHeight: 20, marginTop: 8 },
 
-    h1Center: { color: primaryText, fontSize: 24, fontWeight: "700", marginTop: 10, textAlign: "center" },
+    h1Center: {
+      color: primaryText,
+      fontSize: 24,
+      fontWeight: "700",
+      marginTop: 10,
+      textAlign: "center",
+    },
     subCenter: {
       color: secondaryText,
       fontSize: 13.5,
@@ -958,7 +1019,13 @@ function makeStyles(colors: any) {
       gap: 10,
     },
     choiceCardOn: { borderColor: "rgba(255,255,255,0.35)" },
-    radio: { width: 18, height: 18, borderRadius: 9, borderWidth: 2, borderColor: secondaryText },
+    radio: {
+      width: 18,
+      height: 18,
+      borderRadius: 9,
+      borderWidth: 2,
+      borderColor: secondaryText,
+    },
     radioOn: { borderColor: primaryText },
     choiceText: { color: primaryText, fontSize: 15 },
 
@@ -1003,9 +1070,6 @@ function makeStyles(colors: any) {
     dropdownRow: { paddingHorizontal: 14, paddingVertical: 12 },
     dropdownText: { color: secondaryText, fontSize: 14.5 },
 
-    whiteBtn: { height: 54, borderRadius: 10, backgroundColor: buttonBg, alignItems: "center", justifyContent: "center" },
-    whiteBtnText: { color: buttonText, fontSize: 16, fontWeight: "700" },
-
     linkBtn: { paddingVertical: 10 },
     linkBtnText: { color: secondaryText, textDecorationLine: "underline" },
 
@@ -1029,11 +1093,6 @@ function makeStyles(colors: any) {
       borderTopColor: divider,
     },
 
-    nextBtn: { height: 54, borderRadius: 10, backgroundColor: buttonBg, alignItems: "center", justifyContent: "center" },
-    nextBtnDisabled: { backgroundColor: buttonDisabledBg },
-    nextBtnText: { color: buttonText, fontSize: 16, fontWeight: "700" },
-    nextBtnTextDisabled: { color: buttonDisabledText },
-
     modalOverlay: {
       flex: 1,
       backgroundColor: "rgba(0,0,0,0.55)",
@@ -1041,37 +1100,17 @@ function makeStyles(colors: any) {
       justifyContent: "center",
       paddingHorizontal: 18,
     },
-    sheetCard: {
-      width: "100%",
-      maxWidth: 520,
-      backgroundColor: card,
-      borderRadius: 16,
-      borderWidth: 1,
-      borderColor: inputBorder,
-      padding: 16,
-    },
-    sheetTitle: { color: primaryText, fontSize: 20, fontWeight: "700" },
-    sheetHint: { color: secondaryText, marginTop: 8, marginBottom: 10 },
-
-    sheetInput: {
-      height: 48,
-      borderRadius: 10,
-      backgroundColor: inputBg,
-      borderWidth: 1,
-      borderColor: inputBorder,
-      paddingHorizontal: 14,
-      color: primaryText,
-      fontSize: 16,
-      marginBottom: 12,
-    },
 
     sheetRow: { paddingVertical: 14 },
     sheetRowText: { color: primaryText, fontSize: 15 },
     sheetSep: { height: 1, backgroundColor: divider },
 
-    sheetOverlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "flex-end" },
+    sheetOverlay: {
+      flex: 1,
+      backgroundColor: "rgba(0,0,0,0.35)",
+      justifyContent: "flex-end",
+    },
     bottomSheet: {
-      // backgroundColor: card,
       backgroundColor: "rgba(0,0,0,0.95)",
       borderTopLeftRadius: 18,
       borderTopRightRadius: 18,
@@ -1089,6 +1128,7 @@ function makeStyles(colors: any) {
       backgroundColor: "rgba(255,255,255,0.18)",
       marginBottom: 10,
     },
+    sheetTitle: { color: primaryText, fontSize: 20, fontWeight: "700" },
     searchWrap: {
       backgroundColor: inputBg,
       borderRadius: 10,
@@ -1107,7 +1147,6 @@ function makeStyles(colors: any) {
     pinSuccessTitle: { color: primaryText, fontSize: 28, fontWeight: "700", textAlign: "center" },
     pinSuccessSub: { marginTop: 10, color: secondaryText, fontSize: 14, textAlign: "center" },
 
-    // --- DOB sheet (calendar) ---
     dobSheet: {
       backgroundColor: "rgba(15,15,15,0.98)",
       borderTopLeftRadius: 18,
@@ -1144,26 +1183,7 @@ function makeStyles(colors: any) {
     },
     dobPillText: { color: "rgba(255,255,255,0.92)", fontWeight: "600" },
     dobActions: { flexDirection: "row", gap: 12, marginTop: 14 },
-    dobBtnGhost: {
-      flex: 1,
-      height: 54,
-      borderRadius: 12,
-      backgroundColor: "rgba(255,255,255,0.12)",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    dobBtnGhostText: { color: "rgba(255,255,255,0.85)", fontWeight: "700", fontSize: 16 },
-    dobBtnPrimary: {
-      flex: 1,
-      height: 54,
-      borderRadius: 12,
-      backgroundColor: "#FFFFFF",
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    dobBtnPrimaryText: { color: "#0B0B0B", fontWeight: "800", fontSize: 16 },
 
-    // --- reuse rows like language picker ---
     langRow: {
       flexDirection: "row",
       alignItems: "center",
@@ -1175,49 +1195,8 @@ function makeStyles(colors: any) {
     check: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
     checkSpace: { width: 18, height: 18 },
     sep: { height: 1, backgroundColor: "rgba(255,255,255,0.06)" },
-    sheetCloseBtn: {
-      height: 46,
-      borderRadius: 10,
-      backgroundColor: "rgba(255,255,255,0.10)",
-      alignItems: "center",
-      justifyContent: "center",
-      marginTop: 10,
-    },
-    sheetCloseText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
     pressed: { opacity: 0.9 },
 
-    pepRow: { flexDirection: "row", gap: 12, marginTop: 14 },
-    pepCard: {
-      flex: 1,
-      height: 52,
-      borderRadius: 12,
-      backgroundColor: "rgba(255,255,255,0.06)",
-      borderWidth: 1,
-      borderColor: "rgba(255,255,255,0.10)",
-      paddingHorizontal: 14,
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-    },
-    pepCardOn: {
-      borderColor: "rgba(255,255,255,0.28)",
-      backgroundColor: "rgba(255,255,255,0.08)",
-    },
-    pepRadio: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
-      borderWidth: 2,
-      borderColor: "rgba(255,255,255,0.45)",
-    },
-    pepRadioOn: {
-      borderColor: "#FFFFFF",
-      backgroundColor: "rgba(255,255,255,0.10)",
-    },
-    pepText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
-
-
-    // used for placeholderTextColor extraction
     _muted: { color: mutedText },
   });
 }

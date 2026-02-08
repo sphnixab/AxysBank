@@ -21,6 +21,7 @@ import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 import { supabase } from "../../../lib/supabase";
+import CommonButton from "../../../features/shared/components/AppButton";
 
 const BackIcon = require("../../../../assets/images/backIcon.png");
 
@@ -43,23 +44,17 @@ export default function SignUpEmailScreen() {
 
   const emailInputRef = useRef<TextInput>(null);
 
-
   const emailSuggestions = useMemo(() => {
     const v = email.trim();
     if (!v) return [];
-
     if (v.includes("@") && v.split("@")[1]?.includes(".")) return [];
-
     const [localPart, domainPartRaw] = v.split("@");
     if (!localPart) return [];
-
-
     const domainPart = (domainPartRaw ?? "").toLowerCase();
     const filtered = EMAIL_DOMAINS.filter((d) => d.startsWith(domainPart));
     return filtered.map((d) => `${localPart}@${d}`);
   }, [email]);
 
-  
   const isEmailValid = useMemo(() => {
     const v = email.trim();
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
@@ -101,12 +96,11 @@ export default function SignUpEmailScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {/* Header */}
         <View style={styles.header}>
           <Pressable
             onPress={() => navigation.goBack()}
@@ -116,21 +110,20 @@ export default function SignUpEmailScreen() {
             <Image source={BackIcon} style={styles.backIcon} resizeMode="contain" />
           </Pressable>
 
-          <Text style={[styles.headerTitle, { color: colors.primaryTxt ?? "#F4F4F7" }]}>
+          <Text style={[styles.headerTitle, { color: colors.primaryTxt }]}>
             {t("signup.title")}
           </Text>
-          <Text style={[styles.headerSubtitle, { color: colors.secondaryTxt ?? "#A6A6A6" }]}>
+          <Text style={[styles.headerSubtitle, { color: colors.secondaryTxt }]}>
             {t("signup.subtitle")}
           </Text>
         </View>
 
-        {/* Form */}
         <View style={styles.form}>
-          <Text style={[styles.label, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+          <Text style={[styles.label, { color: colors.secondaryTxt }]}>
             {t("signup.emailLabel")}
           </Text>
 
-          <View style={styles.inputWrap}>
+          <View style={[styles.inputWrap, { borderColor: colors.border, backgroundColor: colors.card }]}>
             <TextInput
               ref={emailInputRef}
               value={email}
@@ -140,16 +133,15 @@ export default function SignUpEmailScreen() {
               }}
               autoCapitalize="none"
               keyboardType="email-address"
-              style={[styles.input, { color: colors.primaryTxt ?? "#fff" }]}
+              style={[styles.input, { color: colors.primaryTxt }]}
               placeholder={t("signup.emailPlaceholder")}
-              placeholderTextColor="rgba(255,255,255,0.35)"
+              placeholderTextColor={colors.textMuted}
               onFocus={() => setShowEmailSuggestions(true)}
             />
           </View>
 
-          {/* Email suggestions dropdown */}
           {showEmailSuggestions && emailSuggestions.length > 0 && (
-            <View style={styles.suggestionBox}>
+            <View style={[styles.suggestionBox, { borderColor: colors.border, backgroundColor: colors.bg }]}>
               <FlatList
                 data={emailSuggestions}
                 keyExtractor={(item) => item}
@@ -164,51 +156,49 @@ export default function SignUpEmailScreen() {
                     }}
                     style={styles.suggestionRow}
                   >
-                    <Text style={[styles.suggestionText, { color: colors.primaryTxt ?? "rgba(255,255,255,0.85)" }]}>
+                    <Text style={[styles.suggestionText, { color: colors.primaryTxt }]}>
                       {item}
                     </Text>
                   </Pressable>
                 )}
-                ItemSeparatorComponent={() => <View style={styles.suggestionSep} />}
+                ItemSeparatorComponent={() => <View style={[styles.suggestionSep, { backgroundColor: colors.border }]} />}
               />
             </View>
           )}
         </View>
 
-        {/* Bottom fixed bar */}
-        <View style={styles.bottomBar}>
+        <View style={[styles.bottomBar, { backgroundColor: colors.bg, borderTopColor: colors.border }]}>
           <Pressable onPress={openTermsModal} style={styles.termsRow} hitSlop={6}>
-            <View style={[styles.checkbox, termsAccepted && styles.checkboxOn]}>
-              {termsAccepted ? <Text style={styles.checkMark}>✓</Text> : null}
+            <View style={[styles.checkbox, { borderColor: colors.border }, termsAccepted && [styles.checkboxOn, { backgroundColor: colors.primaryBtnBg, borderColor: colors.primaryBtnBg }]]}>
+              {termsAccepted ? <Text style={[styles.checkMark, { color: colors.primaryBtnText }]}>✓</Text> : null}
             </View>
 
-            <Text style={styles.termsText}>
+            <Text style={[styles.termsText, { color: colors.textMuted }]}>
               {t("signup.termsLine1")}{" "}
-              <Text style={styles.link}>{t("signup.terms")}</Text>{" "}
+              <Text style={[styles.link, { color: colors.text }]}>{t("signup.terms")}</Text>{" "}
               {t("signup.and")}{" "}
-              <Text style={styles.link}>{t("signup.privacy")}</Text>
+              <Text style={[styles.link, { color: colors.text }]}>{t("signup.privacy")}</Text>
               {t("signup.termsDot")}
             </Text>
           </Pressable>
 
-          <Pressable
-            disabled={disabled}
-            onPress={sendOtpAndGo}
-            style={({ pressed }) => [
-              styles.nextBtn,
-              disabled && styles.nextBtnDisabled,
-              pressed && !disabled && styles.pressed,
-            ]}
-          >
+          <View>
+            <CommonButton
+              title={t("common.next")}
+              onPress={sendOtpAndGo}
+              variant="primary"
+              disabled={disabled}
+              style={{ height: 52, borderRadius: 10 }}
+              textStyle={{ fontWeight: "700" }}
+            />
             {loading ? (
-              <ActivityIndicator />
-            ) : (
-              <Text style={styles.nextBtnText}>{t("common.next")}</Text>
-            )}
-          </Pressable>
+              <View style={styles.loadingOverlay} pointerEvents="none">
+                <ActivityIndicator />
+              </View>
+            ) : null}
+          </View>
         </View>
 
-        {/* Terms Modal */}
         <Modal
           visible={termsVisible}
           animationType="fade"
@@ -216,11 +206,11 @@ export default function SignUpEmailScreen() {
           onRequestClose={() => setTermsVisible(false)}
         >
           <View style={styles.modalOverlay}>
-            <View style={styles.termsCard}>
-              <Text style={[styles.termsTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+            <View style={[styles.termsCard, { backgroundColor: colors.bg, borderColor: colors.border }]}>
+              <Text style={[styles.termsTitle, { color: colors.primaryTxt }]}>
                 {t("terms.title")}
               </Text>
-              <View style={styles.termsDivider} />
+              <View style={[styles.termsDivider, { backgroundColor: colors.border }]} />
 
               <ScrollView
                 keyboardShouldPersistTaps="handled"
@@ -235,42 +225,39 @@ export default function SignUpEmailScreen() {
                   if (isCloseToBottom) setCanAgree(true);
                 }}
               >
-                <Text style={styles.termsBody}>{t("terms.body")}</Text>
-                <Text style={[styles.termsSection, { color: colors.primaryTxt ?? "#fff" }]}>
+                <Text style={[styles.termsBody, { color: colors.textMuted }]}>{t("terms.body")}</Text>
+                <Text style={[styles.termsSection, { color: colors.primaryTxt }]}>
                   {t("privacy.title")}
                 </Text>
-                <Text style={styles.termsBody}>{t("privacy.body")}</Text>
+                <Text style={[styles.termsBody, { color: colors.textMuted }]}>{t("privacy.body")}</Text>
               </ScrollView>
 
-              <View style={styles.termsBottom}>
+              <View style={[styles.termsBottom, { borderTopColor: colors.border }]}>
                 <View style={styles.termsCheckRow}>
-                  <View style={[styles.termsCheckbox, termsAccepted && styles.termsCheckboxOn]}>
-                    {termsAccepted ? <Text style={styles.termsCheckMark}>✓</Text> : null}
+                  <View style={[styles.termsCheckbox, { borderColor: colors.border }, termsAccepted && [styles.termsCheckboxOn, { backgroundColor: colors.primaryBtnBg, borderColor: colors.primaryBtnBg }]]}>
+                    {termsAccepted ? <Text style={[styles.termsCheckMark, { color: colors.primaryBtnText }]}>✓</Text> : null}
                   </View>
 
-                  <Text style={styles.termsCheckText}>
+                  <Text style={[styles.termsCheckText, { color: colors.textMuted }]}>
                     {t("signup.termsLine1")}{" "}
-                    <Text style={styles.termsLink}>{t("signup.terms")}</Text>{" "}
+                    <Text style={[styles.termsLink, { color: colors.text }]}>{t("signup.terms")}</Text>{" "}
                     {t("signup.and")}{" "}
-                    <Text style={styles.termsLink}>{t("signup.privacy")}</Text>
+                    <Text style={[styles.termsLink, { color: colors.text }]}>{t("signup.privacy")}</Text>
                     {t("signup.termsDot")}
                   </Text>
                 </View>
 
-                <Pressable
-                  disabled={!canAgree}
+                <CommonButton
+                  title={t("terms.agree")}
                   onPress={() => {
                     setTermsAccepted(true);
                     setTermsVisible(false);
                   }}
-                  style={({ pressed }) => [
-                    styles.agreeBtn,
-                    !canAgree && styles.agreeBtnDisabled,
-                    pressed && canAgree && styles.pressed,
-                  ]}
-                >
-                  <Text style={styles.agreeBtnText}>{t("terms.agree")}</Text>
-                </Pressable>
+                  variant="primary"
+                  disabled={!canAgree}
+                  style={{ height: 52, borderRadius: 10, opacity: !canAgree ? 0.35 : 1 }}
+                  textStyle={{ fontWeight: "700" }}
+                />
               </View>
             </View>
           </View>
@@ -298,8 +285,6 @@ const styles = StyleSheet.create({
   inputWrap: {
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.15)",
-    backgroundColor: "rgba(255,255,255,0.06)",
     height: 48,
     paddingHorizontal: 14,
     justifyContent: "center",
@@ -314,15 +299,13 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.08)",
-    backgroundColor: "rgba(18,18,18,0.98)",
     zIndex: 999,
     elevation: 999,
   },
 
   suggestionRow: { paddingHorizontal: 14, paddingVertical: 12 },
   suggestionText: { fontSize: 15 },
-  suggestionSep: { height: 1, backgroundColor: "rgba(255,255,255,0.06)" },
+  suggestionSep: { height: 1 },
 
   bottomBar: {
     position: "absolute",
@@ -332,9 +315,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 16,
-    backgroundColor: "rgba(10,10,10,0.92)",
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.06)",
   },
 
   termsRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 12 },
@@ -343,26 +324,15 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 3,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.35)",
     marginTop: 2,
     alignItems: "center",
     justifyContent: "center",
   },
-  checkboxOn: { backgroundColor: "#fff", borderColor: "#fff" },
-  checkMark: { color: "#000", fontSize: 12, fontWeight: "900" },
+  checkboxOn: {},
+  checkMark: { fontSize: 12, fontWeight: "900" },
 
-  termsText: { flex: 1, color: "rgba(255,255,255,0.6)", fontSize: 13.5, lineHeight: 19 },
-  link: { color: "rgba(255,255,255,0.9)", textDecorationLine: "underline" },
-
-  nextBtn: {
-    height: 52,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  nextBtnDisabled: { opacity: 0.5 },
-  nextBtnText: { color: "#0B0B0B", fontSize: 16, fontWeight: "700" },
+  termsText: { flex: 1, fontSize: 13.5, lineHeight: 19 },
+  link: { textDecorationLine: "underline" },
 
   modalOverlay: {
     flex: 1,
@@ -376,20 +346,18 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 520,
     height: "82%",
-    backgroundColor: "rgba(15,15,15,0.98)",
     borderRadius: 16,
     paddingTop: 16,
     overflow: "hidden",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.06)",
   },
   termsTitle: { fontSize: 22, fontWeight: "700", paddingHorizontal: 16, paddingBottom: 12 },
-  termsDivider: { height: 1, backgroundColor: "rgba(255,255,255,0.08)" },
+  termsDivider: { height: 1 },
 
   termsScroll: { flex: 1 },
   termsScrollContent: { paddingHorizontal: 16, paddingVertical: 14, paddingBottom: 30 },
 
-  termsBody: { color: "rgba(255,255,255,0.65)", fontSize: 14, lineHeight: 20 },
+  termsBody: { fontSize: 14, lineHeight: 20 },
   termsSection: { fontSize: 20, fontWeight: "700", marginTop: 22, marginBottom: 10 },
 
   termsBottom: {
@@ -397,7 +365,6 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 16,
     borderTopWidth: 1,
-    borderTopColor: "rgba(255,255,255,0.08)",
   },
 
   termsCheckRow: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 12 },
@@ -406,27 +373,27 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 3,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.35)",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 2,
     backgroundColor: "transparent",
   },
-  termsCheckboxOn: { backgroundColor: "#fff", borderColor: "#fff" },
-  termsCheckMark: { color: "#000", fontSize: 12, fontWeight: "900" },
+  termsCheckboxOn: {},
+  termsCheckMark: { fontSize: 12, fontWeight: "900" },
 
-  termsCheckText: { flex: 1, color: "rgba(255,255,255,0.65)", fontSize: 14, lineHeight: 20 },
-  termsLink: { color: "rgba(255,255,255,0.9)", textDecorationLine: "underline" },
+  termsCheckText: { flex: 1, fontSize: 14, lineHeight: 20 },
+  termsLink: { textDecorationLine: "underline" },
 
-  agreeBtn: {
+  pressed: { opacity: 0.9 },
+
+  loadingOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
     height: 52,
     borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.95)",
     alignItems: "center",
     justifyContent: "center",
   },
-  agreeBtnDisabled: { opacity: 0.35 },
-  agreeBtnText: { color: "#000", fontSize: 16, fontWeight: "700" },
-
-  pressed: { opacity: 0.9 },
 });

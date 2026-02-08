@@ -3,12 +3,12 @@ import {
   View,
   Text,
   TextInput,
-  Pressable,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Image,
   StyleSheet,
+  Pressable,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -18,6 +18,8 @@ import { useAuth } from "../../../app/providers/AuthProvider";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
+import CommonButton from "../../shared/components/AppButton";
+
 const BackIcon = require("../../../../assets/images/backIcon.png");
 
 export default function LoginScreen() {
@@ -26,7 +28,6 @@ export default function LoginScreen() {
 
   const { t } = useI18n();
   const { colors } = useTheme();
-
   const { setLocked, setSessionAndPersist } = useAuth();
 
   const [emailOrPhone, setEmailOrPhone] = useState("");
@@ -78,7 +79,7 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={[styles.root, { backgroundColor: colors.bg ?? "#000" }]}
+      style={[styles.root, { backgroundColor: colors.bg ?? "#0B0B0B" }]}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <View style={styles.container}>
@@ -87,7 +88,11 @@ export default function LoginScreen() {
           hitSlop={12}
           style={styles.backBtn}
         >
-          <Image source={BackIcon} style={styles.backIcon} resizeMode="contain" />
+          <Image
+            source={BackIcon}
+            style={[styles.backIcon, { tintColor: colors.primaryTxt ?? "#fff" }]}
+            resizeMode="contain"
+          />
         </Pressable>
 
         <Text style={[styles.title, { color: colors.primaryTxt ?? "#fff" }]}>
@@ -104,52 +109,86 @@ export default function LoginScreen() {
         </Text>
 
         <View style={styles.form}>
-          <View style={styles.inputCard}>
-            <Text style={styles.label}>{t("login.emailOrPhoneLabel")}</Text>
+          <Text style={[styles.label, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+            {t("login.emailOrPhoneLabel")}
+          </Text>
+
+          <View
+            style={[
+              styles.inputWrap,
+              { borderColor: colors.border ?? "rgba(255,255,255,0.12)", backgroundColor: colors.card ?? "rgba(255,255,255,0.06)" },
+            ]}
+          >
             <TextInput
               value={emailOrPhone}
               onChangeText={setEmailOrPhone}
               autoCapitalize="none"
               keyboardType="email-address"
               placeholder={t("login.emailPlaceholder")}
-              placeholderTextColor="rgba(255,255,255,0.35)"
-              style={styles.input}
+              placeholderTextColor={colors.textMuted ?? "rgba(255,255,255,0.35)"}
+              style={[styles.input, { color: colors.primaryTxt ?? "#fff" }]}
             />
           </View>
 
-          <View style={styles.inputCard}>
-            <Text style={styles.label}>{t("login.passwordLabel")}</Text>
+          <Text
+            style={[
+              styles.label,
+              {
+                color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)",
+                marginTop: 10,
+              },
+            ]}
+          >
+            {t("login.passwordLabel")}
+          </Text>
+
+          <View
+            style={[
+              styles.inputWrap,
+              { borderColor: colors.border ?? "rgba(255,255,255,0.12)", backgroundColor: colors.card ?? "rgba(255,255,255,0.06)" },
+            ]}
+          >
             <TextInput
               value={password}
               onChangeText={setPassword}
               secureTextEntry
               placeholder={t("login.passwordPlaceholder")}
-              placeholderTextColor="rgba(255,255,255,0.35)"
-              style={styles.input}
+              placeholderTextColor={colors.textMuted ?? "rgba(255,255,255,0.35)"}
+              style={[styles.input, { color: colors.primaryTxt ?? "#fff" }]}
             />
           </View>
 
-          {!!err && <Text style={styles.error}>{err}</Text>}
+          {!!err && (
+            <Text style={[styles.error, { color: colors.danger ?? "#FF4D4D" }]}>
+              {err}
+            </Text>
+          )}
 
-          <Pressable
-            onPress={onLogin}
-            disabled={loading}
-            style={({ pressed }) => [
-              styles.primaryBtn,
-              (pressed || loading) && styles.pressed,
-            ]}
-          >
+          <View style={{ marginTop: 14 }}>
+            <CommonButton
+              title={t("login.continue")}
+              onPress={onLogin}
+              variant="primary"
+              disabled={loading}
+              style={{ height: 54, borderRadius: 14 }}
+              textStyle={{ fontWeight: "700" }}
+            />
+
             {loading ? (
-              <ActivityIndicator />
-            ) : (
-              <Text style={styles.primaryBtnText}>{t("login.continue")}</Text>
-            )}
-          </Pressable>
+              <View style={styles.loadingOverlay} pointerEvents="none">
+                <ActivityIndicator />
+              </View>
+            ) : null}
+          </View>
 
           <View style={styles.bottomRow}>
-            <Text style={styles.bottomText}>{t("login.newHere")} </Text>
+            <Text style={[styles.bottomText, { color: colors.textMuted ?? "rgba(255,255,255,0.7)" }]}>
+              {t("login.newHere")}{" "}
+            </Text>
             <Pressable onPress={() => navigation.replace("SignUp")}>
-              <Text style={styles.bottomLink}>{t("login.createAccount")}</Text>
+              <Text style={[styles.bottomLink, { color: colors.primaryTxt ?? "#fff" }]}>
+                {t("login.createAccount")}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -169,38 +208,37 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: "700", marginTop: 6 },
   subtitle: { marginTop: 8 },
 
-  form: { marginTop: 28, gap: 12 },
+  form: { marginTop: 28 },
 
-  inputCard: {
+  label: { fontSize: 14, marginBottom: 10 },
+
+  inputWrap: {
+    borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    borderRadius: 14,
+    height: 48,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    backgroundColor: "rgba(255,255,255,0.04)",
-  },
-  label: { color: "rgba(255,255,255,0.65)", marginBottom: 6 },
-  input: { color: "#fff", fontSize: 16 },
-
-  error: { color: "#ff6b6b", marginTop: 6 },
-
-  primaryBtn: {
-    marginTop: 14,
-    height: 54,
-    borderRadius: 14,
     justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#fff",
   },
-  primaryBtnText: { color: "#000", fontSize: 16, fontWeight: "700" },
+  input: { fontSize: 16 },
 
-  pressed: { opacity: 0.85 },
+  error: { marginTop: 10 },
 
   bottomRow: {
     flexDirection: "row",
     justifyContent: "center",
     marginTop: 12,
   },
-  bottomText: { color: "rgba(255,255,255,0.7)" },
-  bottomLink: { color: "#fff", fontWeight: "700" },
+  bottomText: { fontSize: 14 },
+  bottomLink: { fontWeight: "700", fontSize: 14 },
+
+  loadingOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 54,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
 });

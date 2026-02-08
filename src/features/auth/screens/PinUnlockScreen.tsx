@@ -14,6 +14,8 @@ import { getBiometricsEnabledFlag } from "../../../lib/biometrics";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
+import CommonButton from "../../shared/components/AppButton";
+
 export default function PinUnlockScreen() {
   const navigation = useNavigation<any>();
   const { setLocked, logout } = useAuth();
@@ -40,7 +42,6 @@ export default function PinUnlockScreen() {
         return;
       }
 
-      // success
       setLocked(false);
 
       const biometricsEnabled = await getBiometricsEnabledFlag();
@@ -56,7 +57,9 @@ export default function PinUnlockScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: colors.bg ?? "#0B0B0B" }]}
+    >
       <View style={styles.wrap}>
         <Text style={[styles.title, { color: colors.primaryTxt ?? "#fff" }]}>
           {t("pinUnlock.title")}
@@ -71,22 +74,23 @@ export default function PinUnlockScreen() {
             styles.input,
             {
               color: colors.primaryTxt ?? "#fff",
-              borderColor: "rgba(255,255,255,0.15)",
-              backgroundColor: "rgba(255,255,255,0.06)",
+              borderColor: colors.border ?? "rgba(255,255,255,0.15)",
+              backgroundColor: colors.card ?? "rgba(255,255,255,0.06)",
             },
           ]}
           placeholder={t("pinUnlock.placeholder")}
           placeholderTextColor="rgba(255,255,255,0.35)"
         />
 
-        {!!error && <Text style={styles.err}>{error}</Text>}
+        {!!error && <Text style={[styles.err, { color: colors.danger ?? "#FF4D4D" }]}>{error}</Text>}
 
-        <Pressable
+        <CommonButton
+          title={t("pinUnlock.continue")}
           onPress={onUnlock}
-          style={({ pressed }) => [styles.btn, pressed && styles.pressed]}
-        >
-          <Text style={styles.btnText}>{t("pinUnlock.continue")}</Text>
-        </Pressable>
+          variant="primary"
+          style={{ height: 52, borderRadius: 10, marginTop: 14 }}
+          textStyle={{ fontWeight: "700" }}
+        />
 
         <Pressable
           onPress={async () => {
@@ -95,7 +99,12 @@ export default function PinUnlockScreen() {
           }}
           style={({ pressed }) => [styles.logout, pressed && styles.pressed]}
         >
-          <Text style={[styles.logoutText, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.65)" }]}>
+          <Text
+            style={[
+              styles.logoutText,
+              { color: colors.secondaryTxt ?? "rgba(255,255,255,0.65)" },
+            ]}
+          >
             {t("pinUnlock.forgotPin")}
           </Text>
         </Pressable>
@@ -119,17 +128,7 @@ const styles = StyleSheet.create({
     letterSpacing: 8,
   },
 
-  err: { color: "#FF4D4D", marginTop: 10 },
-
-  btn: {
-    marginTop: 14,
-    height: 52,
-    borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.95)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  btnText: { color: "#000", fontSize: 16, fontWeight: "700" },
+  err: { marginTop: 10 },
 
   logout: { marginTop: 14, alignItems: "center" },
   logoutText: {},

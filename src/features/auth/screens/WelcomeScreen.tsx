@@ -18,6 +18,7 @@ import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
+import CommonButton from "../../shared/components/AppButton";
 
 const AxysLogo = require("../../../../assets/images/logo.png");
 const LanguageIcon = require("../../../../assets/images/language.png");
@@ -97,31 +98,19 @@ export default function WelcomeScreen() {
           </Text>
 
           <View style={styles.buttons}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("welcome.getStarted")}
-              onPress={() => navigation.navigate("SignUp")}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.primaryBtnText}>{t("welcome.getStarted")}</Text>
-            </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t("welcome.login")}
-              onPress={() => {
-                navigation.navigate("Login")
-              }}
-              style={({ pressed }) => [
-                styles.secondaryBtn,
-                pressed && styles.pressed,
-              ]}
-            >
-              <Text style={styles.secondaryBtnText}>{t("welcome.login")}</Text>
-            </Pressable>
+            <CommonButton
+              title={t("welcome.getStarted")}
+              onPress={() => navigation.navigate("SignUp")}
+              variant="primary"
+            />
+
+            <CommonButton
+              title={t("welcome.login")}
+              onPress={() => navigation.navigate("Login")}
+              variant="secondary"
+            />
+
           </View>
         </View>
 

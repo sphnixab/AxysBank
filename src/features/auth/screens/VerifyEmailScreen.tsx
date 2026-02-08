@@ -1,4 +1,3 @@
-// src/features/auth/screens/VerifyEmailScreen.tsx
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -16,6 +15,8 @@ import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { supabase } from "../../../lib/supabase";
 import { useAuth } from "../../../app/providers/AuthProvider";
+import { useTheme } from "../../shared/theme/ThemeProvider";
+import CommonButton from "../../shared/components/AppButton";
 
 const BackIcon = require("../../../../assets/images/backIcon.png");
 const VaultImage = require("../../../../assets/images/vault.png");
@@ -32,7 +33,8 @@ export default function VerifyEmailScreen() {
   const params = (route as any)?.params as RouteParams | undefined;
 
   const { t } = useI18n();
-  const { setSessionAndPersist } = useAuth(); 
+  const { colors } = useTheme();
+  const { setSessionAndPersist } = useAuth();
 
   const email = params?.email || "";
 
@@ -45,21 +47,15 @@ export default function VerifyEmailScreen() {
   const inputsRef = useRef<Array<TextInput | null>>([]);
 
   const code = useMemo(() => otp.join(""), [otp]);
-  const isComplete = useMemo(
-    () => code.length === OTP_LEN,
-    [code]
-  );
+  const isComplete = useMemo(() => code.length === OTP_LEN, [code]);
 
-  // countdown
   useEffect(() => {
     if (secondsLeft <= 0) return;
     const tmr = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
     return () => clearTimeout(tmr);
   }, [secondsLeft]);
 
-  // verify only when complete
   useEffect(() => {
-    console.log("OTP complete:", isComplete, code);
     if (!isComplete) {
       if (status !== "idle") setStatus("idle");
       return;
@@ -137,7 +133,6 @@ export default function VerifyEmailScreen() {
   const onResend = async () => {
     if (secondsLeft > 0 || !email) return;
 
-    //resend OTP
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: { shouldCreateUser: true },
@@ -154,21 +149,20 @@ export default function VerifyEmailScreen() {
     setTimeout(() => focusIndex(0), 0);
   };
 
-  //Bottom label 
   const bottomLabel = useMemo(() => {
-    if (status === "verifying") return t("verify.verifying"); // "Verifying code..."
-    if (status === "success") return t("verify.success"); // "Code verified successfully!"
-    if (status === "error") return t("verify.invalid"); // dynamic invalid text
+    if (status === "verifying") return t("verify.verifying");
+    if (status === "success") return t("verify.success");
+    if (status === "error") return t("verify.invalid");
     if (secondsLeft > 0)
       return `${t("verify.resendIn")} 00:${String(secondsLeft).padStart(2, "0")}`;
-    return t("verify.resend"); // "Resend code"
+    return t("verify.resend");
   }, [status, secondsLeft, t]);
 
   const bottomDisabled = status === "verifying" || status === "success" || secondsLeft > 0;
+  const buttonVariant = bottomDisabled ? "secondary" : "primary";
 
   return (
-    <SafeAreaView style={styles.safe}>
-      {/* Top back */}
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg }]}>
       <View style={styles.topRow}>
         <Pressable onPress={() => navigation.goBack()} hitSlop={12}>
           <Image source={BackIcon} style={styles.backIcon} resizeMode="contain" />
@@ -178,12 +172,14 @@ export default function VerifyEmailScreen() {
       <View style={styles.center}>
         <Image source={VaultImage} style={styles.vault} resizeMode="contain" />
 
-        <Text style={styles.title}>{t("verify.title")}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{t("verify.title")}</Text>
 
-        <Text style={styles.subtitle}>
+        <Text style={[styles.subtitle, { color: colors.textMuted }]}>
           {t("verify.subtitleStart")}{" "}
-          <Text style={styles.subtitleStrong}>{email || "your@email.com"}</Text>.{" "}
-          {t("verify.subtitleEnd")}
+          <Text style={[styles.subtitleStrong, { color: colors.primaryTxt }]}>
+            {email || "your@email.com"}
+          </Text>
+          . {t("verify.subtitleEnd")}
         </Text>
 
         <View style={styles.otpRow}>
@@ -201,17 +197,21 @@ export default function VerifyEmailScreen() {
               maxLength={1}
               style={[
                 styles.otpBox,
-                status === "error" && styles.otpBoxError,
-                status === "success" && styles.otpBoxSuccess,
+                {
+                  backgroundColor: colors.card,
+                  borderColor: colors.border,
+                  color: colors.text,
+                },
+                status === "error" && { borderColor: colors.danger },
+                status === "success" && { borderColor: colors.primaryTxt },
               ]}
-              selectionColor="#FFFFFF"
+              selectionColor={colors.text}
             />
           ))}
         </View>
 
-        {/* Middle message (only show when error) */}
         {status === "error" ? (
-          <Text style={styles.errorText}>{t("verify.invalid")}</Text>
+          <Text style={[styles.errorText, { color: colors.danger }]}>{t("verify.invalid")}</Text>
         ) : null}
 
         {/* Bottom */}
@@ -221,7 +221,7 @@ export default function VerifyEmailScreen() {
             <Text style={[styles.bottomText, bottomDisabled && styles.bottomDisabled]}>
               {bottomLabel}
             </Text>
-          </View>
+        </View>
         </Pressable>
       </View>
     </SafeAreaView>
@@ -229,37 +229,45 @@ export default function VerifyEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: "#0B0B0B", paddingTop: 22, paddingBottom: 22 },
+  safe: { flex: 1, paddingTop: 22, paddingBottom: 22 },
   topRow: { paddingHorizontal: 18 },
   backIcon: { width: 24, height: 24 },
 
   center: { flex: 1, alignItems: "center", paddingHorizontal: 22, paddingTop: 36 },
   vault: { width: 120, height: 120, marginBottom: 18 },
 
-  title: { color: "#FFFFFF", fontSize: 24, fontWeight: "600", marginTop: 8 },
+  title: { fontSize: 24, fontWeight: "600", marginTop: 8 },
   subtitle: {
     marginTop: 10,
-    color: "rgba(255,255,255,0.65)",
     fontSize: 13.5,
     lineHeight: 18,
     textAlign: "center",
     maxWidth: 320,
   },
-  subtitleStrong: { color: "rgba(255,255,255,0.85)" },
+  subtitleStrong: {},
 
   otpRow: { flexDirection: "row", gap: 10, marginTop: 28 },
   otpBox: {
     width: 48,
     height: 48,
     borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.06)",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
-    color: "#FFFFFF",
     fontSize: 20,
     fontWeight: "600",
     textAlign: "center",
   },
+
+  loadingOverlay: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: 0,
+    height: 48,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   otpBoxError: { borderColor: "rgba(255,80,80,0.7)" },
   otpBoxSuccess: { borderColor: "rgba(255,255,255,0.35)" },
 

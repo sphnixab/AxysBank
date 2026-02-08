@@ -11,6 +11,8 @@ import {
 import { useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 
+import CommonButton from "../../shared/components/AppButton";
+
 type Txn = {
   id: string;
   titleKey: string;
@@ -62,22 +64,32 @@ export default function DashboardScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.bg ?? "#000" }]}>
+    <SafeAreaView
+      style={[styles.safe, { backgroundColor: colors.bg ?? "#000" }]}
+    >
       <View style={[styles.root, { backgroundColor: colors.bg ?? "#000" }]}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
           <View style={styles.header}>
-            {/* <Pressable style={styles.iconBtn} onPress={() => {}} /> */}
-              <View style={styles.iconBtn}></View>
+            <View style={styles.iconBtn} />
 
             <View style={styles.headerCenter}>
-              <Text style={[styles.headerTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+              <Text
+                style={[
+                  styles.headerTitle,
+                  { color: colors.primaryTxt ?? "#fff" },
+                ]}
+              >
                 {t("dashboard.headerTitle")}
               </Text>
-              <Text style={[styles.headerSub, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+              <Text
+                style={[
+                  styles.headerSub,
+                  { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" },
+                ]}
+              >
                 {t("dashboard.headerMasked")}
               </Text>
             </View>
@@ -85,56 +97,98 @@ export default function DashboardScreen() {
             <View style={{ width: 44 }} />
           </View>
 
-          {/* Card Preview */}
           <View style={styles.cardWrap}>
             <View style={styles.card}>
               <View style={styles.chip} />
 
-              <Image source={AxysLogo} style={styles.cardLogo} resizeMode="contain" />
+              <Image
+                source={AxysLogo}
+                style={styles.cardLogo}
+                resizeMode="contain"
+              />
 
               <Pressable style={styles.pillBtn} onPress={() => {}}>
-                <Text style={styles.pillBtnText}>{t("dashboard.seeCardDetails")}</Text>
+                <Text style={styles.pillBtnText}>
+                  {t("dashboard.seeCardDetails")}
+                </Text>
               </Pressable>
             </View>
           </View>
 
-          {/* Balance Card */}
           <View style={styles.balanceCard}>
             <View style={styles.balanceTopRow}>
-              <Text style={[styles.balanceTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+              <Text
+                style={[
+                  styles.balanceTitle,
+                  { color: colors.primaryTxt ?? "#fff" },
+                ]}
+              >
                 {t("dashboard.accountName")}
               </Text>
 
               <View style={styles.badge}>
-                <Text style={styles.badgeText}>{t("dashboard.badgeActive")}</Text>
+                <Text style={styles.badgeText}>
+                  {t("dashboard.badgeActive")}
+                </Text>
               </View>
             </View>
 
-            <Text style={[styles.balanceLabel, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+            <Text
+              style={[
+                styles.balanceLabel,
+                { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" },
+              ]}
+            >
               {t("dashboard.balanceLabel")}
             </Text>
-            <Text style={[styles.balanceValue, { color: colors.primaryTxt ?? "#fff" }]}>
+            <Text
+              style={[
+                styles.balanceValue,
+                { color: colors.primaryTxt ?? "#fff" },
+              ]}
+            >
               {t("dashboard.balanceValue")}
             </Text>
           </View>
 
-          {/* Deposit button */}
-          <Pressable style={styles.primaryBtn} onPress={() => {}}>
-            <Text style={styles.primaryBtnText}>{t("dashboard.deposit")}</Text>
-            <Text style={styles.primaryBtnIcon}>↑</Text>
-          </Pressable>
+          <CommonButton
+            title={t("dashboard.deposit")}
+            onPress={() => {}}
+            variant="primary"
+            style={{
+              marginTop: 14,
+              height: 54,
+              borderRadius: 14,
+              flexDirection: "row",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 10,
+            }}
+            textStyle={{ fontWeight: "800", fontSize: 16 }}
+            rightIcon={<Text style={{ fontWeight: "900", fontSize: 18 }}>↑</Text>}
+          />
 
-          {/* Transactions header */}
           <View style={styles.sectionHeaderRow}>
-            <Text style={[styles.sectionTitle, { color: colors.primaryTxt ?? "rgba(255,255,255,0.92)" }]}>
+            <Text
+              style={[
+                styles.sectionTitle,
+                { color: colors.primaryTxt ?? "rgba(255,255,255,0.92)" },
+              ]}
+            >
               {t("dashboard.transactions")}
             </Text>
             <Pressable style={styles.iconBtn} onPress={() => {}}>
-              <Text style={[styles.iconBtnText, { color: colors.primaryTxt ?? "#fff" }]}>⌕</Text>
+              <Text
+                style={[
+                  styles.iconBtnText,
+                  { color: colors.primaryTxt ?? "#fff" },
+                ]}
+              >
+                ⌕
+              </Text>
             </Pressable>
           </View>
 
-          {/* Filters row */}
           <View style={styles.filtersRow}>
             <Pressable style={styles.filterChip} onPress={() => {}}>
               <Text style={styles.filterChipText}>{t("dashboard.filter")}</Text>
@@ -142,22 +196,33 @@ export default function DashboardScreen() {
             </Pressable>
 
             <Pressable style={styles.filterChip} onPress={() => {}}>
-              <Text style={styles.filterChipText}>{t("dashboard.selectDate")}</Text>
+              <Text style={styles.filterChipText}>
+                {t("dashboard.selectDate")}
+              </Text>
               <Text style={styles.filterChipArrow}>⌄</Text>
             </Pressable>
           </View>
 
-          {/* Transactions list */}
           <View style={styles.txnList}>
             {transactions.map((tx) => (
               <View key={tx.id} style={styles.txnItem}>
                 <View style={styles.txnLeft}>
                   <View style={styles.txnIcon} />
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.txnTitle, { color: colors.primaryTxt ?? "#fff" }]}>
+                    <Text
+                      style={[
+                        styles.txnTitle,
+                        { color: colors.primaryTxt ?? "#fff" },
+                      ]}
+                    >
                       {t(tx.titleKey)}
                     </Text>
-                    <Text style={[styles.txnSub, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" }]}>
+                    <Text
+                      style={[
+                        styles.txnSub,
+                        { color: colors.secondaryTxt ?? "rgba(255,255,255,0.55)" },
+                      ]}
+                    >
                       {t(tx.subtitleKey)}
                     </Text>
                   </View>
@@ -172,7 +237,12 @@ export default function DashboardScreen() {
                   >
                     {tx.amount}
                   </Text>
-                  <Text style={[styles.txnTime, { color: colors.secondaryTxt ?? "rgba(255,255,255,0.45)" }]}>
+                  <Text
+                    style={[
+                      styles.txnTime,
+                      { color: colors.secondaryTxt ?? "rgba(255,255,255,0.45)" },
+                    ]}
+                  >
                     {t(tx.timeKey)}
                   </Text>
                 </View>
@@ -259,7 +329,11 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.08)",
     padding: 16,
   },
-  balanceTopRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  balanceTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   balanceTitle: { fontSize: 26, fontWeight: "700" },
 
   badge: {
@@ -274,19 +348,6 @@ const styles = StyleSheet.create({
 
   balanceLabel: { marginTop: 12 },
   balanceValue: { fontSize: 34, fontWeight: "800", marginTop: 6 },
-
-  primaryBtn: {
-    marginTop: 14,
-    height: 54,
-    borderRadius: 14,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    flexDirection: "row",
-    gap: 10,
-  },
-  primaryBtnText: { color: "#000", fontWeight: "800", fontSize: 16 },
-  primaryBtnIcon: { color: "#000", fontWeight: "900", fontSize: 18 },
 
   sectionHeaderRow: {
     marginTop: 22,
