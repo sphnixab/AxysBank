@@ -13,6 +13,7 @@ import {
   TextInput,
   View,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -38,8 +39,10 @@ export default function SignUpEmailScreen() {
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsVisible, setTermsVisible] = useState(false);
   const [canAgree, setCanAgree] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const emailInputRef = useRef<TextInput>(null);
+
 
   const emailSuggestions = useMemo(() => {
     const v = email.trim();
@@ -50,17 +53,20 @@ export default function SignUpEmailScreen() {
     const [localPart, domainPartRaw] = v.split("@");
     if (!localPart) return [];
 
+
     const domainPart = (domainPartRaw ?? "").toLowerCase();
     const filtered = EMAIL_DOMAINS.filter((d) => d.startsWith(domainPart));
     return filtered.map((d) => `${localPart}@${d}`);
   }, [email]);
 
+  
   const isEmailValid = useMemo(() => {
     const v = email.trim();
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
   }, [email]);
 
   const isNextEnabled = isEmailValid && termsAccepted;
+  const disabled = !isNextEnabled || loading;
 
   const openTermsModal = () => {
     setTermsVisible(true);
@@ -68,22 +74,30 @@ export default function SignUpEmailScreen() {
   };
 
   const sendOtpAndGo = async () => {
-    if (!isNextEnabled) return;
+    if (loading) return;
 
-    const cleanEmail = email.trim().toLowerCase();
+    try {
+      setLoading(true);
 
-    const { error } = await supabase.auth.signInWithOtp({
-      email: cleanEmail,
-      options: { shouldCreateUser: true },
-    });
+      if (!isNextEnabled) return;
 
-    if (error) {
-      console.log("OTP Error:", error.message);
-      Alert.alert(t("signup.nextError"));
-      return;
+      const cleanEmail = email.trim().toLowerCase();
+
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleanEmail,
+        options: { shouldCreateUser: true },
+      });
+
+      if (error) {
+        console.log("OTP Error:", error.message);
+        Alert.alert(t("signup.nextError"));
+        return;
+      }
+
+      navigation.navigate("VerifyEmail", { email: cleanEmail });
+    } finally {
+      setLoading(false);
     }
-
-    navigation.navigate("VerifyEmail", { email: cleanEmail });
   };
 
   return (
@@ -178,15 +192,19 @@ export default function SignUpEmailScreen() {
           </Pressable>
 
           <Pressable
-            disabled={!isNextEnabled}
+            disabled={disabled}
             onPress={sendOtpAndGo}
             style={({ pressed }) => [
               styles.nextBtn,
-              !isNextEnabled && styles.nextBtnDisabled,
-              pressed && isNextEnabled && styles.pressed,
+              disabled && styles.nextBtnDisabled,
+              pressed && !disabled && styles.pressed,
             ]}
           >
-            <Text style={styles.nextBtnText}>{t("common.next")}</Text>
+            {loading ? (
+              <ActivityIndicator />
+            ) : (
+              <Text style={styles.nextBtnText}>{t("common.next")}</Text>
+            )}
           </Pressable>
         </View>
 

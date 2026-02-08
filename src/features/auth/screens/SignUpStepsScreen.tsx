@@ -3,10 +3,10 @@ import { useNavigation, useRoute } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import type { RootStackParamList } from "../../../app/navigation/RootNavigator";
 import * as Pin from "../../../lib/pin";
-import { useI18n } from "../../../app/providers/I18nProvider";
+import { ADDRESS_SUGGESTIONS_I18N, COUNTRIES_I18N, useI18n } from "../../../app/providers/I18nProvider";
 import { useTheme } from "../../shared/theme/ThemeProvider";
 import { Calendar } from "react-native-calendars";
-
+import { supabase } from "../../../lib/supabase";
 
 import {
   FlatList,
@@ -30,28 +30,6 @@ const EyeIcon = require("../../../../assets/images/EyeIcon.png");
 const PinImage = require("../../../../assets/images/PinImage.png");
 const PinSuccessIcon = require("../../../../assets/images/PinSuccessIcon.png");
 
-const COUNTRIES = [
-  "United States of America",
-  "United Kingdom",
-  "Australia",
-  "Germany",
-  "France",
-  "Spain",
-  "Hungary",
-  "Italy",
-  "Romania",
-  "Switzerland",
-  "Austria",
-];
-
-const ADDRESS_SUGGESTIONS = [
-  "12 Main Street, Greenwood City 45710",
-  "12 Main Street, Hillview District 88420",
-  "12 Main Street, Lakeside Town 66215",
-  "12 Main Street, Brookfield Heights 73009",
-  "12 Main Street, Sunnydale Park 51930",
-  "12 Main Street, Riverbend Village 40218",
-];
 
 type Step = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 const TOTAL_STEPS = 7;
@@ -65,13 +43,19 @@ export default function SignUpStepsScreen() {
   const { t } = useI18n();
   const { colors } = useTheme();
 
-const [nationalityQuery, setNationalityQuery] = useState("");
+  const { language } = useI18n();
 
-const filteredNationalities = useMemo(() => {
-  const q = nationalityQuery.trim().toLowerCase();
-  if (!q) return COUNTRIES;
-  return COUNTRIES.filter((c) => c.toLowerCase().includes(q));
-}, [nationalityQuery]);
+  const COUNTRIES = COUNTRIES_I18N[language] ?? COUNTRIES_I18N.en;
+  const ADDRESS_SUGGESTIONS =
+    ADDRESS_SUGGESTIONS_I18N[language] ?? ADDRESS_SUGGESTIONS_I18N.en;
+
+  const [nationalityQuery, setNationalityQuery] = useState("");
+
+  const filteredNationalities = useMemo(() => {
+    const q = nationalityQuery.trim().toLowerCase();
+    if (!q) return COUNTRIES;
+    return COUNTRIES.filter((c) => c.toLowerCase().includes(q));
+  }, [nationalityQuery]);
 
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
@@ -97,13 +81,14 @@ const filteredNationalities = useMemo(() => {
 
   const [nationalityModal, setNationalityModal] = useState(false);
 
-  const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const todayIso = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
-function formatDob(iso: string) {
-  if (!iso) return "";
-  const [y, m, d] = iso.split("-").map(Number);
-  return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
-}
+  function formatDob(iso: string) {
+    if (!iso) return "";
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${MONTHS[(m ?? 1) - 1]} ${d}, ${y}`;
+  }
 
 
   // Step 1 (PEP)
@@ -218,13 +203,42 @@ function formatDob(iso: string) {
     if (step === 6) {
       const pinString = pin.join("");
       await Pin.setPin(pinString);
-
-      // const ok = await setPin(pinString);
-      // console.log("Set PIN result:", ok);
-      // if (ok) navigation.replace("SetupBiometrics");
-      // else 
-        navigation.replace("SetupBiometrics"); // keep your flow; optionally show an error screen later
+      navigation.replace("SetupBiometrics");
       return;
+    }
+
+    // ✅ Step 3: Set password in Supabase (Option B)
+    if (step === 3) {
+      try {
+        // Ensure session exists
+        const { data: sessionRes, error: sessionErr } = await supabase.auth.getSession();
+        if (sessionErr) {
+          console.log("getSession error:", sessionErr.message);
+        }
+
+        if (!sessionRes.session) {
+          // This is the #1 reason updateUser fails
+          console.log("No session found. User is not authenticated.");
+          // show a friendly error
+          // Alert.alert("Session expired", "Please verify your email again.");
+          return;
+        }
+
+        const { error } = await supabase.auth.updateUser({ password });
+
+        if (error) {
+          console.log("updateUser password error:", error.message);
+          // Alert.alert("Error", error.message);
+          return;
+        }
+
+        // ✅ password is now stored in Supabase
+        setStep((s) => (s + 1) as Step);
+        return;
+      } catch (e: any) {
+        console.log("set password exception:", e?.message ?? e);
+        return;
+      }
     }
 
     // moving to confirm PIN
@@ -301,7 +315,7 @@ function formatDob(iso: string) {
               />
 
               <Text style={styles.label}>{t("steps.dob")}</Text>
-              <Pressable onPress={() => {setDobDraftIso(dobIso || ""); setDobModal(true); }}style={styles.selectRow}>
+              <Pressable onPress={() => { setDobDraftIso(dobIso || ""); setDobModal(true); }} style={styles.selectRow}>
                 <Text style={[styles.selectText, !dob && styles.selectPlaceholder]}>
                   {dob || t("steps.select")}
                 </Text>
@@ -536,155 +550,156 @@ function formatDob(iso: string) {
         </View>
 
         {/* DOB Modal */}
-      <Modal
-        transparent
-        visible={dobModal}
-        animationType="slide"
-        onRequestClose={() => setDobModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={styles.dobSheet}>
-            <View style={styles.dobHandle} />
+        <Modal
+          transparent
+          visible={dobModal}
+          animationType="slide"
+          onRequestClose={() => setDobModal(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.dobSheet}>
+              <View style={styles.dobHandle} />
 
-            <Text style={styles.dobTitle}>Select Date</Text>
+              <Text style={styles.dobTitle}>Select Date</Text>
 
-            <View style={styles.dobRow}>
-              <Text style={styles.dobLabel}>Date of Birth</Text>
-              <View style={styles.dobPill}>
-                <Text style={styles.dobPillText}>
-                  {dobDraftIso ? formatDob(dobDraftIso) : "—"}
-                </Text>
+              <View style={styles.dobRow}>
+                <Text style={styles.dobLabel}>Date of Birth</Text>
+                <View style={styles.dobPill}>
+                  <Text style={styles.dobPillText}>
+                    {dobDraftIso ? formatDob(dobDraftIso) : "—"}
+                  </Text>
+                </View>
               </View>
-            </View>
 
-            <Calendar
-              current={dobDraftIso || undefined}
-              onDayPress={(day) => setDobDraftIso(day.dateString)}
-              markedDates={
-                dobDraftIso
-                  ? {
+
+              <Calendar
+                current={dobDraftIso || todayIso}
+                maxDate={todayIso}
+                onDayPress={(day) => {
+                  if (day.dateString > todayIso) return;
+                  setDobDraftIso(day.dateString);
+                }}
+                disableAllTouchEventsForDisabledDays
+                markedDates={
+                  dobDraftIso
+                    ? {
                       [dobDraftIso]: {
                         selected: true,
                         selectedColor: "#FFFFFF",
                         selectedTextColor: "#0B0B0B",
                       },
                     }
-                  : undefined
-              }
-              theme={{
-                backgroundColor: "transparent",
-                calendarBackground: "transparent",
-
-                monthTextColor: "rgba(255,255,255,0.92)",
-                textMonthFontWeight: "600",
-                textMonthFontSize: 16,
-
-                dayTextColor: "rgba(255,255,255,0.90)",
-                textDisabledColor: "rgba(255,255,255,0.25)",
-
-                todayTextColor: "rgba(255,255,255,0.90)",
-
-                arrowColor: "rgba(255,255,255,0.90)",
-                textSectionTitleColor: "rgba(255,255,255,0.45)",
-
-                textDayFontSize: 16,
-                textDayHeaderFontSize: 13,
-              }}
-              style={{ marginTop: 6 }}
-            />
-
-            <View style={styles.dobActions}>
-              <Pressable
-                onPress={() => setDobDraftIso("")}
-                style={({ pressed }) => [
-                  styles.dobBtnGhost,
-                  pressed && { opacity: 0.9 },
-                ]}
-              >
-                <Text style={styles.dobBtnGhostText}>Clear</Text>
-              </Pressable>
-
-              <Pressable
-                onPress={() => {
-                  // Apply
-                  setDobIso(dobDraftIso);
-                  setDob(dobDraftIso ? formatDob(dobDraftIso) : "");
-                  setDobModal(false);
+                    : undefined
+                }
+                theme={{
+                  backgroundColor: "transparent",
+                  calendarBackground: "transparent",
+                  monthTextColor: "rgba(255,255,255,0.92)",
+                  textMonthFontWeight: "600",
+                  textMonthFontSize: 16,
+                  dayTextColor: "rgba(255,255,255,0.90)",
+                  textDisabledColor: "rgba(255,255,255,0.25)",
+                  todayTextColor: "rgba(255,255,255,0.90)",
+                  arrowColor: "rgba(255,255,255,0.90)",
+                  textSectionTitleColor: "rgba(255,255,255,0.45)",
+                  textDayFontSize: 16,
+                  textDayHeaderFontSize: 13,
                 }}
-                style={({ pressed }) => [
-                  styles.dobBtnPrimary,
-                  pressed && { opacity: 0.9 },
-                ]}
-              >
-                <Text style={styles.dobBtnPrimaryText}>Apply</Text>
-              </Pressable>
+                style={{ marginTop: 6 }}
+              />
+
+              <View style={styles.dobActions}>
+                <Pressable
+                  onPress={() => setDobDraftIso("")}
+                  style={({ pressed }) => [
+                    styles.dobBtnGhost,
+                    pressed && { opacity: 0.9 },
+                  ]}
+                >
+                  <Text style={styles.dobBtnGhostText}>Clear</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    // Apply
+                    setDobIso(dobDraftIso);
+                    setDob(dobDraftIso ? formatDob(dobDraftIso) : "");
+                    setDobModal(false);
+                  }}
+                  style={({ pressed }) => [
+                    styles.dobBtnPrimary,
+                    pressed && { opacity: 0.9 },
+                  ]}
+                >
+                  <Text style={styles.dobBtnPrimaryText}>Apply</Text>
+                </Pressable>
+              </View>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
 
 
         {/* Nationality Modal */}
-      <Modal
-        transparent
-        visible={nationalityModal}
-        animationType="slide"
-        onRequestClose={() => setNationalityModal(false)}
-      >
-        <View style={styles.sheetOverlay}>
-          <View style={styles.bottomSheet}>
-            <View style={styles.sheetHandle} />
-            <Text style={styles.sheetTitle}>{t("nationality")}</Text>
+        <Modal
+          transparent
+          visible={nationalityModal}
+          animationType="slide"
+          onRequestClose={() => setNationalityModal(false)}
+        >
+          <View style={styles.sheetOverlay}>
+            <View style={styles.bottomSheet}>
+              <View style={styles.sheetHandle} />
+              <Text style={styles.sheetTitle}>{t("nationality")}</Text>
 
-            <View style={styles.searchWrap}>
-              <TextInput
-                value={nationalityQuery}
-                onChangeText={setNationalityQuery}
-                placeholder={t("search")}
-                // placeholderTextColor={colors.mutedText}
-                style={styles.searchInput}
+              <View style={styles.searchWrap}>
+                <TextInput
+                  value={nationalityQuery}
+                  onChangeText={setNationalityQuery}
+                  placeholder={t("search")}
+                  // placeholderTextColor={colors.mutedText}
+                  style={styles.searchInput}
+                />
+              </View>
+
+              <FlatList
+                data={filteredNationalities}
+                keyExtractor={(x) => x}
+                keyboardShouldPersistTaps="handled"
+                renderItem={({ item }) => {
+                  const selected = item === nationality;
+                  return (
+                    <Pressable
+                      onPress={() => {
+                        setNationality(item);
+                        setNationalityModal(false);
+                        setNationalityQuery("");
+                      }}
+                      style={styles.langRow} // reuse row styling
+                    >
+                      <Text style={[styles.langText, selected && styles.langTextSelected]}>
+                        {item}
+                      </Text>
+
+                      {selected ? <Text style={styles.check}>✓</Text> : <View style={styles.checkSpace} />}
+                    </Pressable>
+                  );
+                }}
+                ItemSeparatorComponent={() => <View style={styles.sep} />}
+                style={{ maxHeight: 420 }}
               />
+
+              <Pressable
+                onPress={() => {
+                  setNationalityModal(false);
+                  setNationalityQuery("");
+                }}
+                style={({ pressed }) => [styles.sheetCloseBtn, pressed && styles.pressed]}
+              >
+                <Text style={styles.sheetCloseText}>{t("common.done")}</Text>
+              </Pressable>
             </View>
-
-            <FlatList
-              data={filteredNationalities}
-              keyExtractor={(x) => x}
-              keyboardShouldPersistTaps="handled"
-              renderItem={({ item }) => {
-                const selected = item === nationality;
-                return (
-                  <Pressable
-                    onPress={() => {
-                      setNationality(item);
-                      setNationalityModal(false);
-                      setNationalityQuery("");
-                    }}
-                    style={styles.langRow} // reuse row styling
-                  >
-                    <Text style={[styles.langText, selected && styles.langTextSelected]}>
-                      {item}
-                    </Text>
-
-                    {selected ? <Text style={styles.check}>✓</Text> : <View style={styles.checkSpace} />}
-                  </Pressable>
-                );
-              }}
-              ItemSeparatorComponent={() => <View style={styles.sep} />}
-              style={{ maxHeight: 420 }}
-            />
-
-            <Pressable
-              onPress={() => {
-                setNationalityModal(false);
-                setNationalityQuery("");
-              }}
-              style={({ pressed }) => [styles.sheetCloseBtn, pressed && styles.pressed]}
-            >
-              <Text style={styles.sheetCloseText}>{t("common.done")}</Text>
-            </Pressable>
           </View>
-        </View>
-      </Modal>
+        </Modal>
 
 
         {/* Country Bottom Sheet */}
@@ -1093,114 +1108,114 @@ function makeStyles(colors: any) {
     pinSuccessSub: { marginTop: 10, color: secondaryText, fontSize: 14, textAlign: "center" },
 
     // --- DOB sheet (calendar) ---
-dobSheet: {
-  backgroundColor: "rgba(15,15,15,0.98)",
-  borderTopLeftRadius: 18,
-  borderTopRightRadius: 18,
-  paddingHorizontal: 16,
-  paddingTop: 10,
-  paddingBottom: 18,
-  borderWidth: 1,
-  borderColor: colors.inputBorder,
-},
-dobHandle: {
-  alignSelf: "center",
-  width: 46,
-  height: 5,
-  borderRadius: 3,
-  backgroundColor: "rgba(255,255,255,0.18)",
-  marginBottom: 12,
-},
-dobTitle: { color: "#fff", fontSize: 22, fontWeight: "700", marginBottom: 14 },
-dobRow: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  marginBottom: 10,
-},
-dobLabel: { color: "rgba(255,255,255,0.70)", fontSize: 14 },
-dobPill: {
-  paddingHorizontal: 12,
-  paddingVertical: 8,
-  borderRadius: 10,
-  backgroundColor: "rgba(255,255,255,0.10)",
-  borderWidth: 1,
-  borderColor: "rgba(255,255,255,0.08)",
-},
-dobPillText: { color: "rgba(255,255,255,0.92)", fontWeight: "600" },
-dobActions: { flexDirection: "row", gap: 12, marginTop: 14 },
-dobBtnGhost: {
-  flex: 1,
-  height: 54,
-  borderRadius: 12,
-  backgroundColor: "rgba(255,255,255,0.12)",
-  alignItems: "center",
-  justifyContent: "center",
-},
-dobBtnGhostText: { color: "rgba(255,255,255,0.85)", fontWeight: "700", fontSize: 16 },
-dobBtnPrimary: {
-  flex: 1,
-  height: 54,
-  borderRadius: 12,
-  backgroundColor: "#FFFFFF",
-  alignItems: "center",
-  justifyContent: "center",
-},
-dobBtnPrimaryText: { color: "#0B0B0B", fontWeight: "800", fontSize: 16 },
+    dobSheet: {
+      backgroundColor: "rgba(15,15,15,0.98)",
+      borderTopLeftRadius: 18,
+      borderTopRightRadius: 18,
+      paddingHorizontal: 16,
+      paddingTop: 10,
+      paddingBottom: 18,
+      borderWidth: 1,
+      borderColor: colors.inputBorder,
+    },
+    dobHandle: {
+      alignSelf: "center",
+      width: 46,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: "rgba(255,255,255,0.18)",
+      marginBottom: 12,
+    },
+    dobTitle: { color: "#fff", fontSize: 22, fontWeight: "700", marginBottom: 14 },
+    dobRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginBottom: 10,
+    },
+    dobLabel: { color: "rgba(255,255,255,0.70)", fontSize: 14 },
+    dobPill: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 10,
+      backgroundColor: "rgba(255,255,255,0.10)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.08)",
+    },
+    dobPillText: { color: "rgba(255,255,255,0.92)", fontWeight: "600" },
+    dobActions: { flexDirection: "row", gap: 12, marginTop: 14 },
+    dobBtnGhost: {
+      flex: 1,
+      height: 54,
+      borderRadius: 12,
+      backgroundColor: "rgba(255,255,255,0.12)",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    dobBtnGhostText: { color: "rgba(255,255,255,0.85)", fontWeight: "700", fontSize: 16 },
+    dobBtnPrimary: {
+      flex: 1,
+      height: 54,
+      borderRadius: 12,
+      backgroundColor: "#FFFFFF",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    dobBtnPrimaryText: { color: "#0B0B0B", fontWeight: "800", fontSize: 16 },
 
-// --- reuse rows like language picker ---
-langRow: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "space-between",
-  paddingVertical: 14,
-},
-langText: { color: "rgba(255,255,255,0.85)", fontSize: 16 },
-langTextSelected: { color: "#FFFFFF", fontWeight: "700" },
-check: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
-checkSpace: { width: 18, height: 18 },
-sep: { height: 1, backgroundColor: "rgba(255,255,255,0.06)" },
-sheetCloseBtn: {
-  height: 46,
-  borderRadius: 10,
-  backgroundColor: "rgba(255,255,255,0.10)",
-  alignItems: "center",
-  justifyContent: "center",
-  marginTop: 10,
-},
-sheetCloseText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
-pressed: { opacity: 0.9 },
+    // --- reuse rows like language picker ---
+    langRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingVertical: 14,
+    },
+    langText: { color: "rgba(255,255,255,0.85)", fontSize: 16 },
+    langTextSelected: { color: "#FFFFFF", fontWeight: "700" },
+    check: { color: "#FFFFFF", fontSize: 18, fontWeight: "800" },
+    checkSpace: { width: 18, height: 18 },
+    sep: { height: 1, backgroundColor: "rgba(255,255,255,0.06)" },
+    sheetCloseBtn: {
+      height: 46,
+      borderRadius: 10,
+      backgroundColor: "rgba(255,255,255,0.10)",
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 10,
+    },
+    sheetCloseText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+    pressed: { opacity: 0.9 },
 
-// --- PEP cards like screenshot ---
-pepRow: { flexDirection: "row", gap: 12, marginTop: 14 },
-pepCard: {
-  flex: 1,
-  height: 52,
-  borderRadius: 12,
-  backgroundColor: "rgba(255,255,255,0.06)",
-  borderWidth: 1,
-  borderColor: "rgba(255,255,255,0.10)",
-  paddingHorizontal: 14,
-  flexDirection: "row",
-  alignItems: "center",
-  gap: 12,
-},
-pepCardOn: {
-  borderColor: "rgba(255,255,255,0.28)",
-  backgroundColor: "rgba(255,255,255,0.08)",
-},
-pepRadio: {
-  width: 20,
-  height: 20,
-  borderRadius: 10,
-  borderWidth: 2,
-  borderColor: "rgba(255,255,255,0.45)",
-},
-pepRadioOn: {
-  borderColor: "#FFFFFF",
-  backgroundColor: "rgba(255,255,255,0.10)",
-},
-pepText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
+    // --- PEP cards like screenshot ---
+    pepRow: { flexDirection: "row", gap: 12, marginTop: 14 },
+    pepCard: {
+      flex: 1,
+      height: 52,
+      borderRadius: 12,
+      backgroundColor: "rgba(255,255,255,0.06)",
+      borderWidth: 1,
+      borderColor: "rgba(255,255,255,0.10)",
+      paddingHorizontal: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    pepCardOn: {
+      borderColor: "rgba(255,255,255,0.28)",
+      backgroundColor: "rgba(255,255,255,0.08)",
+    },
+    pepRadio: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      borderWidth: 2,
+      borderColor: "rgba(255,255,255,0.45)",
+    },
+    pepRadioOn: {
+      borderColor: "#FFFFFF",
+      backgroundColor: "rgba(255,255,255,0.10)",
+    },
+    pepText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
 
 
     // used for placeholderTextColor extraction

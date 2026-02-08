@@ -283,6 +283,57 @@ const DICT: Dict = {
 
 };
 
+export const COUNTRIES_I18N = {
+  en: [
+    "United States of America",
+    "United Kingdom",
+    "Australia",
+    "Germany",
+    "France",
+    "Spain",
+    "Hungary",
+    "Italy",
+    "Romania",
+    "Switzerland",
+    "Austria",
+  ],
+
+  ja: [
+    "アメリカ合衆国",
+    "イギリス",
+    "オーストラリア",
+    "ドイツ",
+    "フランス",
+    "スペイン",
+    "ハンガリー",
+    "イタリア",
+    "ルーマニア",
+    "スイス",
+    "オーストリア",
+  ],
+};
+
+export const ADDRESS_SUGGESTIONS_I18N = {
+  en: [
+    "12 Main Street, Greenwood City 45710",
+    "12 Main Street, Hillview District 88420",
+    "12 Main Street, Lakeside Town 66215",
+    "12 Main Street, Brookfield Heights 73009",
+    "12 Main Street, Sunnydale Park 51930",
+    "12 Main Street, Riverbend Village 40218",
+  ],
+
+  ja: [
+    "メインストリート12番地、グリーンウッド市 45710",
+    "メインストリート12番地、ヒルビュー地区 88420",
+    "メインストリート12番地、レイクサイド町 66215",
+    "メインストリート12番地、ブルックフィールドハイツ 73009",
+    "メインストリート12番地、サニーデールパーク 51930",
+    "メインストリート12番地、リバーベンド村 40218",
+  ],
+};
+
+
 type I18nCtx = {
   language: Lang;
   setLanguage: (l: Lang) => void;
